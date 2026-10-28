@@ -10,16 +10,18 @@ CONCOURSE_DEMO_DIR="${CONCOURSE_DEMO_DIR:-$PWD/.openai/codespaces}"
 mkdir -p "$CONCOURSE_DEMO_DIR"
 CONCOURSE_CONFIG="$CONCOURSE_DEMO_DIR/local.php"
 CONCOURSE_SQLITE_PATH="$CONCOURSE_DEMO_DIR/forum.sqlite"
-if [ -n "${CODESPACE_NAME:-}" ] && [ -n "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" ]; then
-    CONCOURSE_DEMO_URL="https://${CODESPACE_NAME}-${CONCOURSE_DEMO_PORT}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
-else
-    CONCOURSE_DEMO_URL="http://127.0.0.1:${CONCOURSE_DEMO_PORT}"
+if [ -z "${CONCOURSE_DEMO_URL:-}" ]; then
+    if [ -n "${CODESPACE_NAME:-}" ]; then
+        CONCOURSE_DEMO_URL="https://${CODESPACE_NAME}-${CONCOURSE_DEMO_PORT}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
+    else
+        CONCOURSE_DEMO_URL="http://127.0.0.1:${CONCOURSE_DEMO_PORT}"
+    fi
 fi
 CONCOURSE_DEMO_ENABLED=1
 INSTALL_TOKEN="$("$demo_php" -r 'echo bin2hex(random_bytes(32));')"
 SMTP_HOST= SMTP_USERNAME= SMTP_PASSWORD=
 export CONCOURSE_CONFIG CONCOURSE_SQLITE_PATH CONCOURSE_DEMO_URL CONCOURSE_DEMO_ENABLED CONCOURSE_DEMO_PORT INSTALL_TOKEN SMTP_HOST SMTP_USERNAME SMTP_PASSWORD
-"$demo_php" -r 'require "app/bootstrap.php"; Concourse\Support\Input::safeUrl(getenv("CONCOURSE_DEMO_URL"));'
+"$demo_php" -r 'require "app/bootstrap.php"; require ".devcontainer/DemoRequest.php"; $url=ConcourseDemoRequest::validateUrl(getenv("CONCOURSE_DEMO_URL")); $path=dirname(getenv("CONCOURSE_CONFIG"))."/origin.txt"; $tmp=$path.".".bin2hex(random_bytes(6)).".tmp"; if(file_put_contents($tmp,$url,LOCK_EX)===false||!rename($tmp,$path))throw new RuntimeException("Cannot save demo address.");'
 # Reopening the editor must not start a second worker or reset the database.
 if "$demo_php" -r '$s=@fsockopen("127.0.0.1",(int)getenv("CONCOURSE_DEMO_PORT"),$e,$m,.2);exit($s?0:1);'; then
     echo "Port ${CONCOURSE_DEMO_PORT} is already listening. Open ${CONCOURSE_DEMO_URL}"

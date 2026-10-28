@@ -4,13 +4,17 @@ declare(strict_types=1);
 if(getenv('CONCOURSE_DEMO_ENABLED')!=='1'){http_response_code(404);exit;}
 $path=parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH)?:'/';
 $config=getenv('CONCOURSE_CONFIG');
+require_once __DIR__.'/DemoRequest.php';
+// Refreshing the launcher updates this private file even if its worker is alive.
+$originFile=dirname($config).'/origin.txt';
+$url=is_file($originFile)?trim((string)file_get_contents($originFile)):(getenv('CONCOURSE_DEMO_URL')?:'');
+try{$_SERVER=ConcourseDemoRequest::normalize($_SERVER,$url);}
+catch(RuntimeException $error){http_response_code(400);header('Content-Type: text/plain; charset=utf-8');header('X-Content-Type-Options: nosniff');echo $error->getMessage()."\nRun the demo launcher with CONCOURSE_DEMO_URL set to your forwarded browser URL.\n";exit;}
 if(($path==='/'||$path==='/demo/start')&&!is_file($config)){
     require dirname(__DIR__).'/app/bootstrap.php';
     header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');header('X-Frame-Options: DENY');
     header("Content-Security-Policy: default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'");
-    $app=new Concourse\App();$error='';$url=getenv('CONCOURSE_DEMO_URL');
-    $parts=parse_url($url);$host=$parts['host'].(isset($parts['port'])?':'.$parts['port']:'');
-    if(!hash_equals($host,$_SERVER['HTTP_HOST']??'')){http_response_code(400);exit('Incorrect demo host.');}
+    $app=new Concourse\App();$error='';
     if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
         try{
             Concourse\Support\HttpError::check(($_SERVER['HTTP_ORIGIN']??$url)===$url,403,'Incorrect request origin.');

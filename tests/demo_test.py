@@ -32,7 +32,7 @@ class DemoTests(unittest.TestCase):
             cls.port = sock.getsockname()[1]
         cls.base = f'http://127.0.0.1:{cls.port}'
         cls.env = {**os.environ, 'CONCOURSE_DEMO_PORT': str(cls.port)}
-        for key in ['CODESPACE_NAME', 'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'CONCOURSE_DEMO_DIR']:
+        for key in ['CODESPACE_NAME', 'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'CONCOURSE_DEMO_DIR', 'CONCOURSE_DEMO_URL']:
             cls.env.pop(key, None)
         cls.jar = http.cookiejar.CookieJar()
         cls.client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cls.jar))
@@ -98,6 +98,30 @@ class DemoTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as error:
             self.get('/.openai/codespaces/local.php')
         self.assertIn(error.exception.code, [403, 404])
+
+    def test_05_codespaces_default_origin_and_refresh(self):
+        # This used to silently become localhost if the forwarding-domain
+        # variable was missing, and an alive worker retained that bad origin.
+        self.env['CODESPACE_NAME'] = 'sample-codespace'
+        self.assertIn('already listening', self.start())
+        origin = self.root / '.openai/codespaces/origin.txt'
+        expected = f'https://sample-codespace-{self.port}.app.github.dev'
+        self.assertEqual(origin.read_text(), expected)
+        request = urllib.request.Request(self.base + '/api/session', headers={'Host': 'localhost:' + str(self.port), 'X-Forwarded-Host': urllib.parse.urlparse(expected).netloc})
+        # The installed forum has a different origin, so it must fail closed.
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            self.client.open(request)
+        self.assertEqual(error.exception.code, 400)
+        self.env['CONCOURSE_DEMO_URL'] = self.base
+        self.start()
+        self.assertEqual(origin.read_text(), self.base)
+        self.assertEqual(self.get('/api/session').status, 200)
+
+    def test_06_proxy_and_origin_rules(self):
+        php = self.env.get('PHP_BINARY', 'php')
+        command = [php] + (['-c', self.env['PHP_INI']] if self.env.get('PHP_INI') else [])
+        result = subprocess.run(command + ['tests/php/demo_proxy_test.php'], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     @classmethod
     def tearDownClass(cls):

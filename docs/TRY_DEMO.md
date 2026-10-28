@@ -33,3 +33,11 @@ Official references: [included usage](https://docs.github.com/en/codespaces/trou
 ## Restart troubleshooting
 
 Resume the same codespace from GitHub. If port 8080 does not respond, run `sh .devcontainer/start-demo.sh` in its terminal and inspect `.openai/codespaces/server.log`. The launcher refuses an unsupported/unpatched PHP version. Its built-in PHP server and root editor environment are for private trials only; use the standard Nginx/FPM production image for a public installation.
+
+If the welcome page says **Incorrect demo host**, update the checkout with `git pull --ff-only`, then run the launcher with your full forwarded URL (replace the example):
+
+```sh
+CONCOURSE_DEMO_URL='https://YOUR-CODESPACE-8080.app.github.dev' sh .devcontainer/start-demo.sh
+```
+
+The launcher refreshes a private canonical-origin file even while its worker is running. This does not reset the database, owner password or installation key. Before installation, the demo recognises Codespaces' loopback proxy Host alias; a supplied forwarded hostname must match the configured browser origin exactly. Other remote/forwarded hosts are refused. Production Host checks and POST Origin/CSRF checks remain enforced. Once installed, the saved forum origin remains authoritative; use that same URL rather than changing origins on an existing installation.
