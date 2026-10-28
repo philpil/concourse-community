@@ -23,6 +23,13 @@ final class ConcourseDemoRequest
         // supplied forwarded hostname must still match our CLI-configured origin.
         $proxy=$codespaces&&$loopback&&$localHost&&($forwarded===''||hash_equals($authority,$forwarded));
         if(!hash_equals($authority,$host)&&!$proxy)throw new RuntimeException('Incorrect demo host.');
+        // The Codespaces proxy can preserve Host while rewriting a same-origin
+        // browser Origin to the backend localhost origin. Scope this translation
+        // to a loopback peer, our configured Codespaces host and the SAPI port.
+        $port=filter_var($server['SERVER_PORT']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>65535]]);
+        $internalOrigins=[];
+        if($port!==false&&$port!==null)foreach(['http','https']as$scheme)foreach(['localhost','127.0.0.1','[::1]']as$local)$internalOrigins[]=$scheme.'://'.$local.(((int)$port===($scheme==='https'?443:80))?'':':'.$port);
+        if($codespaces&&$loopback&&($forwarded===''||hash_equals($authority,$forwarded))&&in_array(strtolower($server['HTTP_ORIGIN']??''),$internalOrigins,true))$server['HTTP_ORIGIN']=$url;
         $server['HTTP_HOST']=$authority;
         if($parts['scheme']==='https')$server['HTTPS']='on';
         return $server;

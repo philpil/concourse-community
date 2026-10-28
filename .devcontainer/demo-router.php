@@ -17,7 +17,7 @@ if(($path==='/'||$path==='/demo/start')&&!is_file($config)){
     $app=new Concourse\App();$error='';
     if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
         try{
-            Concourse\Support\HttpError::check(($_SERVER['HTTP_ORIGIN']??$url)===$url,403,'Incorrect request origin.');
+            Concourse\Support\HttpError::check(($_SERVER['HTTP_ORIGIN']??$url)===$url,403,($_SERVER['HTTP_ORIGIN']??'')==='null'?'Open the forwarded demo URL in its own browser tab, refresh, and try again.':'Incorrect request origin.');
             Concourse\Support\HttpError::check((int)($_SERVER['CONTENT_LENGTH']??0)<10000&&is_string($_POST['csrf']??null)&&hash_equals($_SESSION['csrf'],$_POST['csrf']),403,'Reload the page and try again.');
             $password=Concourse\Support\Input::password($_POST['password']??null);
             Concourse\Support\HttpError::check(is_string($_POST['confirm']??null)&&hash_equals($password,$_POST['confirm']),400,'The passwords must match.');

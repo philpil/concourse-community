@@ -25,4 +25,21 @@ foreach(['https://user@example.com','https://user:pass@example.com','https://exa
     try{ConcourseDemoRequest::validateUrl($invalid);throw new LogicException('Unsafe demo URL accepted.');}catch(RuntimeException){$count++;}
 }
 try{ConcourseDemoRequest::normalize(['HTTP_HOST'=>'localhost:8080','REMOTE_ADDR'=>'127.0.0.1','HTTP_X_FORWARDED_HOST'=>'example.com'],'https://example.com');throw new LogicException('Proxy alias leaked outside Codespaces.');}catch(RuntimeException){$count++;}
+foreach([
+    ['http://localhost:8080','127.0.0.1',8080,true],
+    ['https://localhost:8080','127.0.0.1',8080,true],
+    ['http://127.0.0.1:8080','127.0.0.1',8080,true],
+    ['http://[::1]:8080','::1',8080,true],
+    ['http://localhost:9999','127.0.0.1',8080,false],
+    ['http://localhost:8080','203.0.113.1',8080,false],
+    ['https://evil.invalid','127.0.0.1',8080,false],
+    ['null','127.0.0.1',8080,false],
+    ['http://localhost:8080/path','127.0.0.1',8080,false],
+    ['http://localhost:8080','127.0.0.1',null,false],
+]as[$origin,$peer,$port,$translate]){
+    $server=['HTTP_HOST'=>$host,'REMOTE_ADDR'=>$peer,'SERVER_PORT'=>$port,'HTTP_ORIGIN'=>$origin];
+    $normal=ConcourseDemoRequest::normalize($server,$url);
+    if($normal['HTTP_ORIGIN']!==($translate?$url:$origin))throw new RuntimeException('Unexpected proxy-origin translation for case '.$count);
+    $count++;
+}
 echo "Demo proxy: $count origin/host security checks passed.\n";
