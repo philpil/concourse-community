@@ -1,0 +1,30 @@
+name: Patched PHP test runtime
+on: [push]
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, pdo_sqlite, mbstring, fileinfo, openssl, dom
+          coverage: none
+      - name: Check patched version and package local test runtime
+        run: |
+          php -r 'if (version_compare(PHP_VERSION, "8.4.27", "<")) { fwrite(STDERR, "Patched PHP 8.4.27+ is required; got ".PHP_VERSION."\\n"); exit(1); }'
+          mkdir -p runtime/bin runtime/extensions
+          cp "$(command -v php)" runtime/bin/php
+          extension_path="$(php -r 'echo ini_get("extension_dir");')"
+          for module in pdo mysqlnd pdo_mysql pdo_sqlite mbstring fileinfo dom; do
+            test ! -f "$extension_path/$module.so" || cp "$extension_path/$module.so" runtime/extensions/
+          done
+          php -v > runtime/VERSION.txt
+          cd runtime
+          sha256sum bin/php extensions/*.so > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patched-php-runtime
+          path: runtime/
+          retention-days: 1
