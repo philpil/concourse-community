@@ -1,4 +1,4 @@
-FROM php:8.4.27-fpm-alpine3.24
+FROM php:8.4.27-fpm-alpine3.24 AS runtime
 RUN apk upgrade --no-cache \
     && apk add --no-cache nginx oniguruma sqlite-libs \
     && apk add --no-cache --virtual .concourse-build $PHPIZE_DEPS oniguruma-dev sqlite-dev \
@@ -18,3 +18,9 @@ RUN mkdir -p config storage/sessions storage/uploads storage/logs storage/cache 
     && nginx -t && php-fpm -t
 EXPOSE 80
 CMD ["/usr/local/bin/start-concourse"]
+
+# Editor tooling is only installed in the opt-in development target.
+FROM runtime AS development
+RUN apk add --no-cache bash git libstdc++ curl procps openssh-client gcompat
+
+FROM runtime AS production

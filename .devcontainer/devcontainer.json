@@ -1,0 +1,10 @@
+{
+  "name": "Concourse forum demo",
+  "build": { "dockerfile": "../Dockerfile", "context": "..", "target": "development" },
+  "overrideCommand": true,
+  "remoteUser": "root",
+  "forwardPorts": [8080],
+  "portsAttributes": { "8080": { "label": "Concourse forum demo", "onAutoForward": "openBrowser", "protocol": "http" } },
+  "postStartCommand": "sh .devcontainer/start-demo.sh",
+  "customizations": { "codespaces": { "openFiles": ["docs/TRY_DEMO.md"] } }
+}

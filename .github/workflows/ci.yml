@@ -46,6 +46,8 @@ jobs:
         run: |
           python3 tests/http_test.py
           python3 tests/security_test.py
+      - name: Browser demo launcher and first-use owner setup
+        run: python3 tests/demo_test.py
       - name: MariaDB HTTP acceptance tests
         env:
           TEST_DATABASE_DRIVER: mysql
@@ -68,6 +70,8 @@ jobs:
         run: docker build --pull -t concourse-security:test .
       - name: Nginx/PHP-FPM hosting security tests
         run: python3 tests/container_test.py
+      - name: Build Codespaces development target
+        run: docker build --pull --target development -t concourse-demo:test .
       - name: Install pinned security scanners
         run: |
           python3 -m pip install semgrep==1.182.0
@@ -84,3 +88,4 @@ jobs:
           ./trivy image --scanners vuln --format json --output /tmp/concourse-container-scan.json concourse-security:test
           python3 -c 'import json,collections; d=json.load(open("/tmp/concourse-container-scan.json")); v=[v for r in d.get("Results",[]) for v in r.get("Vulnerabilities",[])]; print("All-severity container findings:",dict(collections.Counter(v["Severity"] for v in v)))'
           ./trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 concourse-security:test
+          ./trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 concourse-demo:test

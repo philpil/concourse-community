@@ -6,6 +6,7 @@ Original, installable **PHP forum and community software**. The application runs
 
 ## Start here
 
+- [Try the forum in your browser with GitHub Codespaces](docs/TRY_DEMO.md)
 - [Installation and setup wizard](docs/INSTALL.md)
 - [Administrator guide](docs/ADMIN_GUIDE.md)
 - [Languages and theme editor](docs/LANGUAGES_AND_THEMES.md)
