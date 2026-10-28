@@ -23,10 +23,23 @@ assert(member.includes('data-member-form="restriction"'));assert(member.includes
 protectedAccount=true;
 assert(!(await page('/admin/member/1')).includes('data-member-form="restriction"'));
 const rewards=await page('/admin/rewards');assert(!rewards.includes(attack));assert(rewards.includes('&lt;img'));assert(rewards.includes('name="threshold_posts"'));assert(rewards.includes('name="title"'));assert(rewards.includes('name="icon"'));assert(rewards.includes('name="metric"'));
+// Legacy enhancements must not duplicate the member editor's fields:
+// duplicate approval inputs become a RadioNodeList and lose .checked.
+const editorUrl=await linked('editor.js');
+const featuresUrl=dataUrl((await source('features.js')).replaceAll("'./i18n.js'",JSON.stringify(i18nUrl)).replaceAll("'./ui.js'",JSON.stringify(uiUrl)).replaceAll("'./editor.js'",JSON.stringify(editorUrl)));
+const features=await import(featuresUrl);
+const inserted=[];
+const mockModal={querySelector:selector=>selector==='[data-error]'?{insertAdjacentHTML:(_,html)=>inserted.push(html)}:null,querySelectorAll:()=>[]};
+document.querySelector=selector=>selector==='#modal'?mockModal:null;
+for(const is_owner of [true,false]){
+  features.configureFeatures({session:()=>({user:{role:'admin',is_owner}}),adminData:()=>({items:[{username:'Tester',approval_required:true,admin_permissions:['members'],scopes:[]}]})});
+  features.enhanceModal('Manage Tester');
+  assert.equal(inserted.length,0,'member controls are already rendered by the member editor');
+}
 const php=process.env.PHP_BINARY||'php',args=process.env.PHP_INI?['-c',process.env.PHP_INI]:[];
 const result=spawnSync(php,[...args,'-r','require "app/bootstrap.php"; echo json_encode(Concourse\\Support\\Appearance::defaults());'],{encoding:'utf8'});
 assert.equal(result.status,0,result.stderr);const theme=JSON.parse(result.stdout);
 theme.brand_mode='logo-only';theme.logo_id=42;
 assert(css(theme).includes('.brand>span{display:none}'));
 theme.logo_id=null;assert(!css(theme).includes('.brand>span{display:none}'));
-console.log('Admin UI: protected-account controls, sanction/reward form fields, HTML injection escaping and logo fallback passed.');
+console.log('Admin UI: protected-account controls, sanction/reward form fields, HTML injection escaping, member editor field ownership and logo fallback passed.');
