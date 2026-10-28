@@ -4,3 +4,24 @@
 @media print{body>*{display:none!important}body>#modal{display:block!important;position:static;max-height:none;overflow:visible;border:0;box-shadow:none;width:100%;height:auto}#modal .modal-head,#modal button{display:none!important}.certificate{break-inside:avoid;border-color:#637d70;color:#173a31}.certificate .eyebrow{color:#173a31}}
 
 .forum-row.subforum{padding-inline-start:38px;border-inline-start:3px solid var(--hero-line)}.brand>span{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brand>span>small{white-space:normal}@media(max-width:720px){.brand>span{max-width:145px}}
+/* Configurable appearance and bidirectional layouts. */
+body{font-family:var(--community-font,system-ui,sans-serif);font-size:var(--community-font-size,14px)}
+.layout{max-width:var(--content-width,1680px);grid-template-columns:var(--sidebar-width,215px) minmax(0,1fr)}
+.card,.hero,.notice,.page-callout{border-radius:var(--card-radius,8px)}
+.prose,.visual-editor{font-size:var(--post-font-size,14px)}
+.topic-row,.forum-row{padding-block:var(--row-padding,18px)}
+.language-switch{display:flex;align-items:center;gap:8px}.language-switch select{max-width:180px;padding:6px}
+.theme-workbench{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:22px;align-items:start;margin-block:24px}
+.theme-palettes{display:grid;grid-template-columns:1fr 1fr;gap:18px}.theme-palettes fieldset{min-width:0;border:1px solid var(--line);border-radius:var(--card-radius,8px)}
+.colour-field{display:grid;grid-template-columns:1fr 42px 76px;gap:8px;align-items:center;padding-block:8px;font-size:13px}.colour-field input{width:40px;height:32px;padding:0;border:0;cursor:pointer}.colour-field code{font-size:11px;color:var(--muted)}
+.theme-sample{position:sticky;top:15px}.theme-sample .hero{padding:18px}.theme-logo-preview{display:block;max-width:220px;max-height:90px;margin-block:15px}
+.phrase-list{max-height:440px;overflow:auto;padding:8px}.phrase-list .field{padding-block:10px;border-bottom:1px solid var(--line)}.phrase-list [hidden]{display:none}
+[dir=rtl] .sidebar{border-right:0;border-left:1px solid var(--line);padding-inline:25px 17px}
+[dir=rtl] .right,[dir=rtl] .nav-end{margin-left:0;margin-inline-start:auto}
+[dir=rtl] .topic-row,[dir=rtl] .forum-row,[dir=rtl] .check-label{text-align:start}
+[dir=rtl] .breadcrumb .icon{transform:scaleX(-1)}
+[dir=rtl] .prose blockquote{border-left:0;border-inline-start:3px solid var(--accent);padding-inline:16px 0}
+[dir=rtl] .main-nav .nav-end{margin-left:0;margin-inline-start:auto}
+.prose,.username{unicode-bidi:plaintext}.prose pre,.secret-value,input[type=email],input[type=url],input[type=number],code{direction:ltr;text-align:start}
+@media(max-width:1100px){.theme-workbench{grid-template-columns:1fr}.theme-sample{position:static}.theme-palettes{grid-template-columns:1fr}}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.language-switch{flex-wrap:wrap}.site-footer{flex-wrap:wrap;gap:14px}}

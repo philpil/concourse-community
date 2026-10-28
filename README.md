@@ -8,6 +8,7 @@ Original, installable **PHP forum and community software**. The application runs
 
 - [Installation and setup wizard](docs/INSTALL.md)
 - [Administrator guide](docs/ADMIN_GUIDE.md)
+- [Languages and theme editor](docs/LANGUAGES_AND_THEMES.md)
 - [Member guide](docs/MEMBER_GUIDE.md)
 - [Hosting, email, backups and recovery](docs/OPERATIONS.md)
 - [Feature coverage and remaining differences](docs/FEATURE_MATRIX.md)
@@ -54,13 +55,18 @@ Composer is optional; there are no Composer runtime packages to download. The su
 - Scoped API tokens; search-readable topic/forum pages, canonical metadata, sitemap/robots, site branding and light/dark appearance.
 - Admin members/groups/forums/access/branding/recognition panels, installation/system information, database export/import tools, Docker configuration and PHP CI checks.
 
-See the feature matrix for implementation depth and limitations. Full commerce, social/enterprise SSO, webhook delivery, full background web push, advanced analytics and live webinars are not implemented; they are not presented as working integrations.
+See the feature matrix for implementation depth and limitations. Payments and external login integrations are intentionally excluded. Webhook delivery, full background web push, advanced analytics and live webinars remain unfinished.
+
+## Languages and theme customisation
+
+The admin panel includes Colours, Typography, Layout and Branding pages with live preview, save/reset controls and public logo uploads. Language management supports Unicode packs, RTL, browser selection, automatic locale detection, searchable translation editing and JSON import/export. English is the source; German, French, Spanish and Arabic are partial starter packs. This supports adding any language, not a claim that every language is fully translated. See the dedicated guide for coverage and limits.
 
 ## Testing
 
 ```bash
 php bin/check.php
 python3 tests/http_test.py
+node tests/i18n.mjs # development translation checks only
 ```
 
 The HTTP tests launch PHP and exercise real sessions and database-backed workflows. CI runs the suite against SQLite and MariaDB on PHP 8.3 and 8.4. See [validation](docs/VALIDATION.md) for the verified revision and coverage limits.

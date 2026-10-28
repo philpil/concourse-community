@@ -4,7 +4,7 @@ DirectoryIndex index.php
   Require all denied
 </FilesMatch>
 RewriteEngine On
-RewriteRule ^(?:app|config|storage|bin|tests|docs|database|\.git)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:app|config|storage|bin|tests|docs|languages|database|\.git)(?:/|$) - [F,L,NC]
 RewriteRule ^([a-zA-Z0-9_.-]+\.(?:css|js|svg))$ public/$1 [L]
 RewriteRule ^(?:index\.php)?$ index.php [L]
 RewriteRule ^(?:api|topic|forum|sitemap\.xml|robots\.txt)(?:/|$) index.php [QSA,L]

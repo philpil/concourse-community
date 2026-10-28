@@ -1,3 +1,4 @@
+import {locale,t} from './i18n.js';
 /** Escape all untrusted text before constructing markup. Raw member HTML is never supported. */
 export const h = value => String(value ?? '').replace(/[&<>"']/g,c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 const paths = {
@@ -32,15 +33,14 @@ export const icon = (name,cls = '') => `<svg class="icon ${h(cls)}" viewBox="0 0
 export const initials = name => String(name || '?').split(/[ _-]/).filter(Boolean).slice(0,2).map(s => s[0]).join('').toUpperCase();
 export const avatar = (u,size = '') => `<span class="avatar ${size}" style="--avatar:${/^#[a-f0-9]{6}$/i.test(u?.color) ? u.color : '#147f8c'}" aria-hidden="true">${Number.isInteger(Number(u?.avatar_id))&&Number(u?.avatar_id)>0?`<img src="${typeof document!=='undefined'?(document.querySelector('meta[name="base-path"]')?.content||''):''}/api/assets/${Number(u.avatar_id)}" alt="">`:h(initials(u?.username))}</span>`;
 export function relative(date) {
-  const n = Math.max(0,Date.now()-new Date(date).getTime());
-  if (n < 60000) return 'Just now';
-  if (n < 3600000) return `${Math.floor(n/60000)}m ago`;
-  if (n < 86400000) return `${Math.floor(n/3600000)}h ago`;
-  if (n < 604800000) return `${Math.floor(n/86400000)}d ago`;
-  return new Date(date).toLocaleDateString(undefined,{ day:'numeric',month:'short' });
+  const elapsed=Math.max(0,Date.now()-new Date(date).getTime());
+  if(elapsed<60000)return t('Just now');
+  const [amount,unit]=elapsed<3600000?[Math.floor(elapsed/60000),'minute']:elapsed<86400000?[Math.floor(elapsed/3600000),'hour']:elapsed<604800000?[Math.floor(elapsed/86400000),'day']:[Math.floor(elapsed/604800000),'week'];
+  try{return new Intl.RelativeTimeFormat(locale(),{numeric:'auto'}).format(-amount,unit);}catch{return new Intl.RelativeTimeFormat('en').format(-amount,unit);}
 }
-export const dateTime = date => new Date(date).toLocaleString(undefined,{ day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit' });
-export const count = n => new Intl.NumberFormat(undefined,{ notation:n>9999 ? 'compact' : 'standard',maximumFractionDigits:1 }).format(n || 0);
+const safeLocale=()=>{try{new Intl.NumberFormat(locale());return locale();}catch{return 'en';}};
+export const dateTime = date => new Date(date).toLocaleString(safeLocale(),{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+export const count = n => new Intl.NumberFormat(safeLocale(),{notation:n>9999?'compact':'standard',maximumFractionDigits:1}).format(n||0);
 export const empty = (title,body,action = '') => `<div class="empty">${icon('chat')}<h3>${h(title)}</h3><p>${h(body)}</p>${action}</div>`;
 export const button = (label,action,cls = '',attrs = '') => `<button class="button ${cls}" data-action="${h(action)}" ${attrs}>${label}</button>`;
 export const field = (label,name,value = '',type = 'text',extra = '') => `<label class="field">${h(label)}<input type="${type}" name="${name}" value="${h(value)}" ${extra}></label>`;

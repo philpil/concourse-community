@@ -61,3 +61,7 @@ Courses contain lessons and optional quizzes. Sequential courses require the pre
 ## Reporting and warnings
 
 Use **Report** to tell the moderation team about a post/comment/content item and explain the reason. Staff can review and hide/restore reported content. Account warnings appear in **My account**, where you can read and acknowledge them. Posting restrictions or suspensions may apply according to the community’s warning policy.
+
+## Interface language and appearance
+
+Use the footer Language selector to choose an enabled language for this browser. Missing phrases use English, and member content stays as written. Language packs can set RTL layout. Your light/dark switch overrides the community default; administrators control the community colours, typography and layout.

@@ -244,6 +244,57 @@ class ForumTests(unittest.TestCase):
         topic=self.topic(self.owner,forum=forum)
         self.assertEqual(self.guest.request(f'/api/topics/{topic}')[0],404)
         self.assertFalse(any(f['id']==forum for category in self.guest.get('/api/forums')['categories'] for f in category['forums']))
+    def test_19_theme_settings_permissions_validation_and_persistence(self):
+        self.assertEqual(self.guest.request('/api/admin/appearance')[0],401)
+        self.assertEqual(self.alice.request('/api/admin/appearance')[0],403)
+        original=self.owner.get('/api/admin/appearance')
+        changed=self.owner.request('/api/admin/appearance','PATCH',{'light':{'accent':'#6d28d9'},'font':'serif','font_size':16,'content_width':1200,'radius':14,'density':'compact','hero':False})
+        self.assertEqual(changed[0],200,changed[1])
+        saved=self.owner.get('/api/admin/appearance')['theme'];self.assertEqual(saved['light']['accent'],'#6d28d9');self.assertEqual(saved['radius'],14)
+        self.assertEqual(saved['dark'],original['theme']['dark'])
+        css=self.guest.get('/api/appearance/style');self.assertIn('--accent:#6d28d9;',css);self.assertIn('--content-width:1200px',css);self.assertIn('.main .hero{display:none}',css)
+        for invalid in [{'font':'url(https://evil.invalid)'},{'light':{'accent':'red;display:none'}},{'radius':1000},{'sidebar':'false'},{'css':'body{display:none}'}]:
+            self.assertEqual(self.owner.request('/api/admin/appearance','PATCH',invalid)[0],400)
+        self.assertEqual(self.owner.get('/api/admin/appearance')['theme'],saved)
+        self.assertIn('community-theme',self.guest.get('/'))
+        self.owner.request('/api/admin/appearance','PATCH',{'light':original['theme']['light'],'font':'system','font_size':14,'content_width':1680,'radius':8,'density':'comfortable','hero':True})
+    def test_20_language_selection_import_fallback_and_rtl(self):
+        self.assertEqual(self.alice.request('/api/admin/languages')[0],403)
+        packs=self.owner.get('/api/admin/languages');self.assertEqual(packs['source']['code'],'en');self.assertGreater(len(packs['source']['messages']),500)
+        self.assertEqual(self.guest.request('/api/session',headers={'Accept-Language':'fr-CA, de;q=0.8'})[1]['settings']['language'],'fr')
+        arabic=self.guest.request('/',headers={'Accept-Language':'ar'})[1];self.assertIn('lang="ar" dir="rtl"',arabic)
+        pack={'code':'zh-Hant-TW','name':'繁體中文','direction':'ltr','messages':{'Forums':'討論區','Theme settings':'佈景主題設定','Welcome {0}':'歡迎 {0}'}}
+        self.assertEqual(self.owner.post('/api/admin/languages/packs',pack)[0],200)
+        enabled=self.guest.get('/api/languages')['enabled']
+        self.assertIn('zh-hant-tw',enabled)
+        status,result,_=self.owner.request('/api/admin/languages','PATCH',{'default':'zh-hant-tw','automatic':False,'enabled':['en','ar','zh-hant-tw']});self.assertEqual(status,200,result)
+        selected=self.guest.get('/api/session')['settings'];self.assertEqual(selected['language'],'zh-hant-tw')
+        custom=self.guest.get('/api/languages/zh-hant-tw');self.assertEqual(custom['messages']['Forums'],'討論區');self.assertNotIn('Unread content',custom['messages'])
+        self.assertEqual(self.guest.request('/api/languages/fr')[0],404)
+        chosen=self.guest.request('/api/session',headers={'Cookie':'concourse_language=ar'})[1]['settings'];self.assertEqual(chosen['language'],'ar')
+        self.assertEqual(self.owner.request('/api/admin/languages','PATCH',{'default':'fr','automatic':False,'enabled':['en']})[0],400)
+        self.assertEqual(self.owner.post('/api/admin/languages/packs',{**pack,'code':'../config/local.php'})[0],400)
+        self.assertEqual(self.owner.post('/api/admin/languages/packs',{**pack,'messages':{'Forums':'<img src=x onerror=alert(1)>'}})[0],400)
+        self.assertEqual(self.owner.post('/api/admin/languages/packs',{**pack,'messages':{'Welcome {0}':'歡迎'}})[0],400)
+        self.assertEqual(self.owner.post('/api/admin/languages/packs',{**pack,'code':'en'})[0],400)
+        self.owner.request('/api/admin/languages','PATCH',{'default':'en','automatic':True,'enabled':['en','de','fr','es','ar','zh-hant-tw']})
+    def test_21_large_pack_chunks_and_logo_authorisation(self):
+        # More than a MariaDB TEXT column: the pack must round-trip across chunks.
+        phrases={f'Phrase number {i}':('翻譯內容'*12)+str(i) for i in range(500)}
+        pack={'code':'ja','name':'日本語','direction':'ltr','messages':phrases}
+        result=self.owner.post('/api/admin/languages/packs',pack);self.assertEqual(result[0],200,result[1])
+        self.assertEqual(self.owner.get('/api/admin/languages/ja')['messages'],phrases)
+        # A much smaller replacement removes stale chunks instead of leaking old phrases.
+        pack['messages']={'Forums':'フォーラム'};self.assertEqual(self.owner.post('/api/admin/languages/packs',pack)[0],200)
+        self.assertEqual(self.owner.get('/api/admin/languages/ja')['messages'],pack['messages'])
+        png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aarsAAAAASUVORK5CYII='
+        upload=self.owner.post('/api/assets',{'name':'logo.png','base64':png});self.assertEqual(upload[0],200,upload[1]);asset=upload[1]['id']
+        self.assertEqual(self.guest.request(f'/api/assets/{asset}')[0],404)
+        self.assertEqual(self.owner.request('/api/admin/appearance','PATCH',{'logo_id':asset})[0],200)
+        self.assertEqual(self.guest.request(f'/api/assets/{asset}')[0],200)
+        self.owner.request('/api/admin/appearance','PATCH',{'logo_id':None})
+        self.assertEqual(self.guest.request(f'/api/assets/{asset}')[0],404)
+
     def test_80_email_tokens_are_single_use_and_expire(self):
         self.charlie.post('/api/me/verify')
         body=self.sql('SELECT body FROM {mail_queue} WHERE recipient=? ORDER BY id DESC LIMIT 1',['charlie@example.invalid'])[0]['body']

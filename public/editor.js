@@ -1,11 +1,12 @@
+import {t,html,msg,htmlText} from './i18n.js';
 import { h,markdown } from './ui.js';
 
 /** Visual editor with Markdown storage. Raw pasted HTML is never submitted to the server. */
 export function enhanceEditors(root=document) {
   for(const textarea of root.querySelectorAll('textarea[name=body]')){
     if(textarea.dataset.enhanced||textarea.closest('[data-no-editor]'))continue;textarea.dataset.enhanced='1';
-    const toolbar=document.createElement('div');toolbar.className='format-toolbar rich-toolbar';toolbar.innerHTML=`<button type="button" data-mode="visual">Visual</button><button type="button" data-mode="source">Markdown</button><span class="right"></span>${[['strong','Bold'],['em','Italic'],['blockquote','Quote'],['code','Code'],['ul','List'],['a','Link']].map(([tag,label])=>`<button type="button" data-tag="${tag}">${label}</button>`).join('')}`;
-    const editable=document.createElement('div');editable.className='visual-editor prose';editable.contentEditable='true';editable.role='textbox';editable.setAttribute('aria-label','Visual message editor');editable.setAttribute('aria-multiline','true');editable.innerHTML=markdown(textarea.value);textarea.before(toolbar,editable);textarea.hidden=true;
+    const toolbar=document.createElement('div');toolbar.className='format-toolbar rich-toolbar';toolbar.innerHTML=html`<button type="button" data-mode="visual">Visual</button><button type="button" data-mode="source">Markdown</button><span class="right"></span>${[['strong',t('Bold')],['em',t('Italic')],['blockquote',t('Quote')],['code',t('Code')],['ul',t('List')],['a',t('Link')]].map(([tag,label])=>html`<button type="button" data-tag="${tag}">${label}</button>`).join('')}`;
+    const editable=document.createElement('div');editable.className='visual-editor prose';editable.contentEditable='true';editable.role='textbox';editable.setAttribute('aria-label',t('Visual message editor'));editable.setAttribute('aria-multiline','true');editable.innerHTML=markdown(textarea.value);textarea.before(toolbar,editable);textarea.hidden=true;
     const required=textarea.required;textarea.required=false;let syncing=false;
     const sync=()=>{syncing=true;textarea.value=toMarkdown(editable);textarea.dispatchEvent(new Event('input',{bubbles:true}));syncing=false;};
     editable.addEventListener('input',sync);editable.addEventListener('paste',event=>{event.preventDefault();const text=event.clipboardData.getData('text/plain');insertText(text);sync();});
@@ -13,8 +14,8 @@ export function enhanceEditors(root=document) {
       const button=event.target.closest('button');if(!button)return;
       if(button.dataset.mode){const source=button.dataset.mode==='source';if(source)sync();else editable.innerHTML=markdown(textarea.value);textarea.hidden=!source;textarea.required=source&&required;editable.hidden=source;return;}
       editable.focus();const selection=window.getSelection();if(!selection.rangeCount)return;const range=selection.getRangeAt(0);if(!editable.contains(range.commonAncestorContainer))return;
-      const tag=button.dataset.tag;const node=document.createElement(tag);if(tag==='a'){const url=window.prompt('Link URL (http or https):');if(!url||!/^https?:\/\/[^\s]+$/i.test(url))return;node.setAttribute('href',url);node.setAttribute('rel','noopener noreferrer');}
-      if(tag==='ul'){const li=document.createElement('li');li.append(range.extractContents());if(!li.textContent)li.textContent='List item';node.append(li);}else{node.append(range.extractContents());if(!node.textContent)node.textContent=tag==='a'?'Link text':'text';}
+      const tag=button.dataset.tag;const node=document.createElement(tag);if(tag==='a'){const url=window.prompt(t('Link URL (http or https):'));if(!url||!/^https?:\/\/[^\s]+$/i.test(url))return;node.setAttribute('href',url);node.setAttribute('rel','noopener noreferrer');}
+      if(tag==='ul'){const li=document.createElement('li');li.append(range.extractContents());if(!li.textContent)li.textContent=t('List item');node.append(li);}else{node.append(range.extractContents());if(!node.textContent)node.textContent=tag==='a'?t('Link text'):'text';}
       range.insertNode(node);range.selectNodeContents(node);selection.removeAllRanges();selection.addRange(range);sync();
     });
     textarea.addEventListener('input',()=>{if(!syncing)editable.innerHTML=markdown(textarea.value);});
@@ -23,6 +24,6 @@ export function enhanceEditors(root=document) {
 }
 function insertText(text){const selection=window.getSelection();if(!selection.rangeCount)return;const range=selection.getRangeAt(0);range.deleteContents();const node=document.createTextNode(text);range.insertNode(node);range.setStartAfter(node);range.collapse(true);selection.removeAllRanges();selection.addRange(range);}
 function toMarkdown(root){
-  const visit=node=>{if(node.nodeType===Node.TEXT_NODE)return node.textContent;if(node.nodeType!==Node.ELEMENT_NODE)return '';const text=[...node.childNodes].map(visit).join('');switch(node.tagName){case 'STRONG':case 'B':return `**${text}**`;case 'EM':case 'I':return `*${text}*`;case 'CODE':return '`'+text+'`';case 'PRE':return '\n```\n'+node.textContent+'\n```\n';case 'A':{const url=node.getAttribute('href')||'';return /^https?:\/\/[^\s()]+$/i.test(url)?`[${text}](${url})`:text;}case 'BR':return '\n';case 'LI':return `- ${text.trim()}\n`;case 'BLOCKQUOTE':return '\n'+text.trim().split('\n').map(line=>'> '+line).join('\n')+'\n';case 'H1':case 'H2':case 'H3':return '\n## '+text.trim()+'\n';case 'DIV':case 'P':return text+'\n\n';default:return text;}};
+  const visit=node=>{if(node.nodeType===Node.TEXT_NODE)return node.textContent;if(node.nodeType!==Node.ELEMENT_NODE)return '';const text=[...node.childNodes].map(visit).join('');switch(node.tagName){case t('STRONG'):case 'B':return `**${text}**`;case t('EM'):case 'I':return `*${text}*`;case t('CODE'):return '`'+text+'`';case t('PRE'):return '\n```\n'+node.textContent+'\n```\n';case 'A':{const url=node.getAttribute('href')||'';return /^https?:\/\/[^\s()]+$/i.test(url)?`[${text}](${url})`:text;}case t('BR'):return '\n';case t('LI'):return `- ${text.trim()}\n`;case t('BLOCKQUOTE'):return '\n'+text.trim().split('\n').map(line=>'> '+line).join('\n')+'\n';case 'H1':case 'H2':case 'H3':return '\n## '+text.trim()+'\n';case t('DIV'):case 'P':return text+'\n\n';default:return text;}};
   return [...root.childNodes].map(visit).join('').replace(/\n{3,}/g,'\n\n').trim();
 }

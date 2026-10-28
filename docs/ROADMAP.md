@@ -16,13 +16,12 @@ Version 0.2 replaces the Node alpha with a PHP application and adds an installer
 - Full club applications and per-club permissions; recurring occurrence editing and richer calendar imports.
 - Complete Pages layout/template tooling and structured database record/schema editing.
 - Enrolment/prerequisites, assessment revision and certificate revocation for courses.
-- Configurable reputation/achievement policies, translations/RTL, theme packages and richer analytics.
+- Configurable reputation/achievement policies, full template/theme packages and richer analytics.
 
 ## Business and integrations
 
-- Provider-backed products/checkout/subscriptions, signed idempotent webhooks, invoices/refunds/tax, renewal handling and audited entitlement assignment.
-- OAuth/OIDC/SAML account linking, versioned scoped integration API and signed outbound webhook retries.
+- Versioned scoped integration API and signed outbound webhook retries.
 - Legally obtained Invision export mapping with resumability, file reconciliation and URL redirects.
 - Service-worker push, live chat/topics/webinars, presence and replay.
 
-Each item needs a complete tested lifecycle before being described as supported. Payments require verified server callbacks and reconciliation; an interface or configured secret alone is insufficient. A parity milestone must choose a particular Invision version/plan and compare each acceptance workflow against it.
+Payments/paid memberships and external login integrations are intentionally excluded. Unicode language-pack support, RTL and theme option pages have been added; complete translations and broader native-speaker review remain. Each remaining item needs a complete tested lifecycle before being described as supported. A parity milestone must choose a particular Invision version/plan and compare each acceptance workflow against it.

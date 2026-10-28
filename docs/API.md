@@ -110,3 +110,17 @@ Content kinds: `article,blog,gallery,download,page,course`. Common create/edit f
 | POST | `/api/moderation/content/:id`, `/api/moderation/items` | Publish/unpublish content; hide/restore `{type:"club_post" or "comment",id}` |
 
 Forum matrices use `{group_id,can_view,can_create,can_reply}` with booleans. Updating a forum replaces its full matrix. Custom groups are IDs above four. Owner protection and server permission checks remain in force even with an administrator bearer token. Use CLI exports for backups rather than attempting to scrape every API resource.
+
+## Language and appearance API
+
+| Methods | Path | Behaviour |
+| --- | --- | --- |
+| GET | `/api/languages` | Enabled pack names/directions/coverage, default/detection settings and selected locale |
+| GET | `/api/languages/:code` | Enabled pack as JSON; missing phrases use client English fallback |
+| GET | `/api/appearance/style` | Public validated CSS from saved theme settings |
+| GET, PATCH | `/api/admin/appearance` | Settings administrator reads theme/defaults or patches validated palette/font/layout/logo options |
+| GET, PATCH | `/api/admin/languages` | Settings administrator reads source/installed packs or saves `{default,automatic,enabled}` |
+| GET | `/api/admin/languages/:code` | Export installed/customised language pack |
+| POST | `/api/admin/languages/packs` | Import/replace `{code,name,direction,messages}`; English source protected, plain text and placeholders validated |
+
+See [LANGUAGES_AND_THEMES.md](LANGUAGES_AND_THEMES.md). Packs use existing settings records in bounded chunks; no schema change is required. General settings no longer accept arbitrary language/RTL strings; use the validated language endpoints.

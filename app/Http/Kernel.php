@@ -16,7 +16,7 @@ final class Kernel
     public static function register(App $app):void
     {
         (new Accounts($app))->register();if(!$app->db)return;
-        foreach([Assets::class,Forums::class,Community::class,Publishing::class,Admin::class]as$class)(new $class($app))->register();
+        foreach([Assets::class,Forums::class,Community::class,Publishing::class,Admin::class,\Concourse\Domain\Customization::class]as$class)(new $class($app))->register();
     }
     public static function run():void
     {
@@ -38,7 +38,7 @@ final class Kernel
         }catch(\Throwable $error){
             $status=$error instanceof HttpError?$error->status:500;$message=$status===500?'An unexpected server error occurred.':$error->getMessage();
             if($error instanceof \PDOException&&in_array((string)$error->getCode(),['23000','23505'],true)){$status=409;$message='That name, email or action already exists.';}
-            if($status===500)error_log((string)$error);http_response_code($status);header('Content-Type: application/json; charset=utf-8');echo json_encode(['error'=>$message]);
+            if($status===500)error_log((string)$error);if(isset($app))try{$message=(new \Concourse\Support\Languages($app))->text($message);}catch(\Throwable $ignored){}http_response_code($status);header('Content-Type: application/json; charset=utf-8');echo json_encode(['error'=>$message]);
         }
     }
 }

@@ -9,6 +9,7 @@ PHP 8.3+ serves the application through `public/index.php`. PDO supports SQLite 
 | `app/Database.php`, `app/Schema.php` | Portable PDO queries and current schema |
 | `app/Installer.php`, `app/Seed.php` | One-time keyed setup, schema and optional original sample data |
 | `app/Access.php` | Forum inheritance, scoped moderation, club/content visibility |
+| `app/Domain/Customization.php`, `app/Support/Languages.php`, `app/Support/Appearance.php` | Settings-only theme/language endpoints, validated CSS, BCP 47 packs and DB chunk storage |
 | `app/Domain/Accounts.php` | Identity, recovery, MFA, preferences and API tokens |
 | `app/Domain/Forums.php` | Topics, posts, polls, search, drafts, streams and reputation |
 | `app/Domain/Admin.php` | Administrative permissions, moderation and audit records |
@@ -46,6 +47,8 @@ Courses use stable lesson IDs; reordering preserves existing completion identity
 
 ## Operational limits
 
-There is no SSE service in the PHP edition; open pages poll notifications. SMTP and digest work is performed by CLI cron. Several discovery/content queries load and filter records before pagination; indexed cross-application search and load optimisation remain required for large sites. PHP sessions/uploads are local files. Shared-session deployment, external object storage, background push, payment providers and SSO adapters have not been implemented.
+There is no SSE service in the PHP edition; open pages poll notifications. SMTP and digest work is performed by CLI cron. Several discovery/content queries load and filter records before pagination; indexed cross-application search and load optimisation remain required for large sites. PHP sessions/uploads are local files. Shared-session deployment, external object storage, background push, payments and external login are deliberately excluded.
 
 Schema version 2 represents the first PHP release in this branch. Installation creates a new schema only; it does not silently alter an installed database. See [OPERATIONS.md](OPERATIONS.md) for backup/restore and upgrade limitations.
+
+Source-only tagged HTML templates translate their static phrases before inserting dynamic/member values. Phrase translations are plain text and escaped in markup; JSON pack overrides cannot inject CSS or HTML. Theme options are allowlisted, fonts use local stacks, and the saved site logo is explicitly published through the asset access check.

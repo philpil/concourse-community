@@ -32,6 +32,8 @@ jobs:
         run: php bin/check.php
       - name: Browser JavaScript syntax
         run: for f in public/*.js; do node --input-type=module --check < "$f"; done
+      - name: Translation safety and language packs
+        run: node tests/i18n.mjs
       - name: SQLite HTTP acceptance tests
         run: python3 tests/http_test.py
       - name: MariaDB HTTP acceptance tests

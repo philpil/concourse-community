@@ -24,11 +24,11 @@ Public reference descriptions reviewed for requirements include [platform featur
 | Downloads | Private validated files, retained releases, reviews and download counts | Paid files, external storage and complete approval/category workflows |
 | Pages | Reorderable blocks, column layouts, feeds, structured databases/fields, submitted-record approval | Full drag/drop canvas, theme/template engine and complete database editing workflow |
 | Courses | Sections, stable lesson IDs, sequential progress, group gates, server-graded quizzes and certificate codes | Formal enrolment/prerequisite policies, assessment lifecycle, certificate revocation and proctoring |
-| Appearance | Custom name/tagline/accent, announcements, light/dark, responsive layout | Full theme packages, localisation/RTL and comprehensive accessibility audit |
+| Appearance/languages | Four theme pages, validated palettes/fonts/layout/logo, preview/reset; Unicode language packs, RTL, selection/detection, editor/import/export and English fallback | Starter translations are partial (de/fr/es/ar), some dynamic validation text remains English; full templates and native-speaker/accessibility review remain |
 | SEO | Public forum/topic SSR, canonical/meta tags, robots and permission-filtered sitemap | Equivalent server-rendered routes for every suite application |
 | Analytics | Basic totals, daily posts and audit log | Retention/cohorts, detailed engagement, exports and sentiment |
-| Commerce | Not implemented | Checkout, products, recurring subscriptions, invoices/refunds/tax and verified idempotent gateway webhooks |
-| Integrations | Same-origin JSON API, hashed personal tokens with read/write scopes | Versioned granular public API, outbound webhooks/retries, OAuth/OIDC/SAML and provider integrations |
+| Commerce | Intentionally excluded | No payments or paid membership features planned |
+| Integrations | Same-origin JSON API, hashed personal tokens with read/write scopes | Versioned granular public API, outbound webhooks/retries and provider integrations; external login intentionally excluded |
 | Live | Open-page notification updates | Webinars, typing/presence, live chat and replay workflows |
 | Import/export | Matching Concourse PHP JSON export/import plus uploads/config backup instructions | No Invision importer, Node-alpha converter, resumable migration or redirect mapping |
 | Operations | Private config/uploads, PHP CLI cron, Docker/Compose definitions, SQLite/MariaDB CI | Docker build unverified locally, versioned schema upgrades, backup restore drill, independent audit and load testing |

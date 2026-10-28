@@ -65,7 +65,7 @@ Expired warning points stop contributing to approval thresholds. Timed restricti
 
 Use **Ranks & badges** to create reputation-based ranks, contribution badges and automatic group promotions. Reputation derives from reactions; public/profile totals respect visible forum content. Badges are awarded as qualifying contribution actions occur.
 
-Reaction names are configurable through the settings API. The default interface uses Like, Thanks, Insightful and Celebrate; custom reaction presentation is still limited. Translation packs and fully interchangeable theme packages are not included.
+Reaction names are configurable through the settings API. The default interface uses Like, Thanks, Insightful and Celebrate; custom reaction presentation is still limited. Use Languages for translation packs and Themes for validated colour, typography, layout and branding controls. Interchangeable full template/theme packages are not included.
 
 ## Publishing and community applications
 
@@ -81,3 +81,7 @@ Reaction names are configurable through the settings API. The default interface 
 ## Email, backups and upgrades
 
 Configure SMTP and a scheduled `php bin/cron.php` job as described in [operations](OPERATIONS.md). Back up the database, `config/local.php` and `storage/uploads/` together. Do not delete the installation key/configuration to attempt an upgrade. This release has no automatic Node/IP.Board importer or mature schema-upgrade manager.
+
+## Languages and theme editor
+
+Open **Themes** for Colours, Typography, Layout and Branding, or **Languages** to add/import packs, choose defaults and edit phrases. These pages require settings permission. See [Languages and theme settings](LANGUAGES_AND_THEMES.md) for preview/reset behaviour, RTL, starter-pack coverage and examples. No schema migration is required for this update.
