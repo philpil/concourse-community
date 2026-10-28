@@ -58,16 +58,16 @@ jobs:
           python3 tests/http_test.py
           python3 tests/security_test.py
 
-  apache-and-scanners:
+  container-and-scanners:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build patched PHP Apache image
+      - name: Build minimal patched PHP-FPM image
         run: docker build --pull -t concourse-security:test .
-      - name: Apache hosting security tests
-        run: python3 tests/apache_test.py
+      - name: Nginx/PHP-FPM hosting security tests
+        run: python3 tests/container_test.py
       - name: Install pinned security scanners
         run: |
           python3 -m pip install semgrep==1.182.0
