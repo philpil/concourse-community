@@ -34,7 +34,10 @@ final class Kernel
                 if($app->db)$app->limit('write:'.($app->user['id']??session_id()).':'.($_SERVER['REMOTE_ADDR']??''),180,60);
                 HttpError::check(strtolower(trim(explode(';',$_SERVER['CONTENT_TYPE']??'')[0]))==='application/json',415,'Send application/json.');$limit=$path==='/api/assets'?12*1024*1024:512*1024;$raw=file_get_contents('php://input',false,null,0,$limit+1);HttpError::check($raw!==false&&strlen($raw)<=$limit,413,'Request too large.');$body=json_decode($raw,true);HttpError::check(is_array($body)&&str_starts_with(ltrim($raw),'{'),400,'Send a JSON object.');
             }
-            $result=$app->dispatch($method,$path,$body,$_GET);header('Content-Type: application/json; charset=utf-8');echo json_encode($result??['ok'=>true],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
+            $result=$app->dispatch($method,$path,$body,$_GET);header('Content-Type: application/json; charset=utf-8');
+            // This is JSON with nosniff, not HTML; HEX flags also make embedded metacharacters inert.
+            // nosemgrep: php.lang.security.injection.echoed-request.echoed-request
+            echo json_encode($result??['ok'=>true],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
         }catch(\Throwable $error){
             $status=$error instanceof HttpError?$error->status:500;$message=$status===500?'An unexpected server error occurred.':$error->getMessage();
             if($error instanceof \PDOException&&in_array((string)$error->getCode(),['23000','23505'],true)){$status=409;$message='That name, email or action already exists.';}

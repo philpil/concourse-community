@@ -16,7 +16,9 @@ final class Access
         $this->permissions = $db->all('SELECT forum_id,MAX(can_view) AS can_view,MAX(can_create) AS can_create,MAX(can_reply) AS can_reply FROM {forum_permissions} WHERE group_id IN (' . $db->listMarks($groups) . ') GROUP BY forum_id', $groups);
     }
     public function forumStaff(): bool { return ($this->user['role']??'')==='moderator'||$this->admin('forums'); }
-    public function staff(): bool { return $this->admin('content')||($this->user['role']??'')==='moderator'&&!$this->db->one('SELECT user_id FROM {moderator_scopes} WHERE user_id=?',[$this->user['id']]); }
+    public function globalModerator(): bool { return ($this->user['role']??'')==='moderator'&&!$this->db->one('SELECT user_id FROM {moderator_scopes} WHERE user_id=?',[$this->user['id']]); }
+    public function staff(): bool { return $this->admin('content')||$this->globalModerator(); }
+    public function memberStaff(): bool { return $this->admin('members')||$this->globalModerator(); }
     public function admin(string $section = ''): bool
     {
         if (($this->user['role'] ?? '') !== 'admin') return false;

@@ -24,15 +24,15 @@ The server refuses parent/descendant cycles. A nested forum also requires access
 
 ## Groups and permissions
 
-The built-in roles/groups are Guests, Members, Moderators and Administrators. Create additional groups for private areas or community roles. The matrix controls **view**, **start topic**, and **reply** per forum. Grants add together across applicable groups; there is no explicit-deny override. Administrators retain forum visibility.
+The built-in roles/groups are Guests, Members, Moderators and Administrators. Create additional groups for private areas or community roles. The matrix controls **view**, **start topic**, and **reply** per forum. Grants add together across applicable groups; there is no explicit-deny override. Only the owner and forum administrators bypass forum permissions; other administrator capabilities do not grant private-forum access.
 
 Assign additional groups under **Members → Manage**. Use **Ranks & badges → Configure promotion** to set minimum post, reputation and account-age thresholds for a custom group. Nonzero promotion rules are checked as members contribute/react; they add a group and do not automatically remove manually assigned memberships.
 
 ## Members and staff
 
-From **Members → Manage** you can change a member’s role, group memberships, approval requirement and account suspension. The owner can assign other administrator permissions and moderator forum scopes. Enter moderator forum IDs to restrict a moderator; an empty scope list grants global moderation within accessible forums.
+From **Members → Manage** you can change a member’s role, group memberships, approval requirement and account suspension. The owner can assign other administrator permissions and moderator forum scopes. Enter moderator forum IDs to restrict a moderator; an empty scope list grants global moderation within accessible forums. A scoped moderator also needs normal view permission for the assigned forum; the scope itself does not grant unrelated staff-forum access.
 
-Role/group/security changes revoke that member’s sessions and API tokens. The owner cannot be demoted, suspended or restricted out of the forum, and other administrators cannot modify the owner account. The owner controls staff elevation and administrator permissions. Non-owner administrators need the relevant capability for each administration area.
+Role/group/security changes revoke that member’s sessions, API tokens and outstanding account links. The owner cannot be demoted, suspended or restricted out of the forum, and other administrators cannot modify the owner account. The owner controls staff elevation and administrator permissions. Non-owner administrators need the relevant capability for each administration area.
 
 The administration API also supports email invitations for new accounts and owner-only account anonymisation. These are documented API capabilities; they do not yet have dedicated buttons in the member table. Anonymisation preserves discussion content and message authorship references, removes profile/credential fields and revokes access. It is not an automatic purge of every word someone has posted.
 
@@ -47,7 +47,7 @@ Open **Moderation** to see:
 
 On a topic, staff with the required scope can lock/unlock, pin/unpin, hide/restore, move, feature, assign or soft-delete it. Select rows in a topic list for bulk actions. **Split selected posts** moves selected replies into a new discussion while keeping the original first post. **Merge topics** moves source posts into the target and keeps redirect records; treat this as a structural action, not a one-click reversible change.
 
-Forum posts keep edit history for their author and permitted moderators. Content comments and club feed posts can be reported; staff can hide/restore them through the moderation API/panel controls. Club leaders manage their own membership/feed permissions.
+Forum posts keep edit history for their author and permitted moderators. Content comments and club feed posts can be reported; staff can hide/restore them through the moderation API/panel controls. Club leaders manage their own membership/feed permissions. Scoped forum moderators do not receive global club/content or member-sanction powers; those require separate authority.
 
 ## Warnings and timed restrictions
 
@@ -85,3 +85,7 @@ Configure SMTP and a scheduled `php bin/cron.php` job as described in [operation
 ## Languages and theme editor
 
 Open **Themes** for Colours, Typography, Layout and Branding, or **Languages** to add/import packs, choose defaults and edit phrases. These pages require settings permission. See [Languages and theme settings](LANGUAGES_AND_THEMES.md) for preview/reset behaviour, RTL, starter-pack coverage and examples. No schema migration is required for this update.
+
+## Security update behaviour
+
+Password/MFA changes revoke other sessions and API tokens. A six-digit authenticator code is single-use within its clock window; wait for a new code before another security action, or use an unused recovery code. Sessions expire after thirty idle minutes or twelve hours total. Review [the security report](SECURITY_REVIEW.md) for deployment/runtime requirements.

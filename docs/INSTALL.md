@@ -2,7 +2,7 @@
 
 ## Requirements
 
-Use a current, patched PHP **8.3 or later**, with PHP 8.3 and 8.4 covered by CI. Enable PDO, the PDO driver for your chosen database (`pdo_mysql` or `pdo_sqlite`), `mbstring`, `fileinfo` and `openssl`. The installer shows each requirement and the installed PHP version. The PHP built-in server is suitable for a local trial, not a public production web server.
+Use a current, patched patched PHP **8.3.36+, 8.4.27+ or 8.5.12+**, with all three branches covered by CI. Enable PDO, the PDO driver for your chosen database (`pdo_mysql` or `pdo_sqlite`), `mbstring`, `fileinfo` and `openssl`. The installer shows each requirement and the installed PHP version. The PHP built-in server is suitable for a local trial, not a public production web server.
 
 For a hosted forum, use MySQL 8.0.13+ or MariaDB 10.6+ with InnoDB and utf8mb4. CI exercises MariaDB 11; MySQL-server-specific hosting configuration has not been separately certified. SQLite is available for local or modest single-server use. The PHP process must be able to write `config/` and `storage/`; never make the entire application world-writable.
 
@@ -88,3 +88,7 @@ Terminate HTTPS with your usual reverse proxy for a public installation. The Doc
 | Cannot save config/uploads | PHP ownership and permissions for `config/` and `storage/` |
 | Recovery email never arrives | SMTP environment variables, cron mail worker, private error log and spam folder |
 | A Node installation already exists | Install the PHP edition separately; there is no automatic conversion |
+
+## PHP security requirement
+
+Read [SECURITY_REVIEW.md](SECURITY_REVIEW.md) before public hosting. Upgrade the actual web PHP runtime to the listed patched version, not just CLI PHP, and restart every worker. Load `deploy/php-security.ini` through the host’s startup configuration. The application guard cannot prevent an exploit that runs before it. The Docker image pins a patched PHP base and updates OS packages when rebuilt; use `docker compose build --pull --no-cache` and recreate running containers. Compose listens on localhost for an HTTPS reverse proxy.

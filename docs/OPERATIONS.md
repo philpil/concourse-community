@@ -1,6 +1,6 @@
 # Operations — PHP edition
 
-Install with [INSTALL.md](INSTALL.md), then use [ADMIN_GUIDE.md](ADMIN_GUIDE.md) for everyday administration. The application runs on PHP 8.3+ with PDO MySQL/MariaDB or SQLite. Node is used only for JavaScript syntax checks in development; it is not the server.
+Install with [INSTALL.md](INSTALL.md), then use [ADMIN_GUIDE.md](ADMIN_GUIDE.md) for everyday administration. The application runs on patched PHP 8.3.36+/8.4.27+/8.5.12+ with PDO MySQL/MariaDB or SQLite. Node is used only for JavaScript syntax checks in development; it is not the server.
 
 ## Hosting
 
@@ -60,3 +60,7 @@ It replaces fresh seed records and requires an exact Concourse PHP schema versio
 Close registration and restrict traffic during maintenance. Back up before replacing code. Version 0.2 is the first PHP schema; existing Node installations require an explicit converter, which is not included. Do not point the new installer at old tables or reuse an existing prefix. Future schema changes must ship versioned upgrade tooling; replacing code alone does not migrate a schema.
 
 Monitor PHP/server error logs, storage and database size, queue backlog and cron failures. Automatic retention, comprehensive metrics, large-community load testing and external storage adapters remain future work. Docker configuration is provided; it has not been built in the local validation environment.
+
+## Runtime security and restarts
+
+See [the dated security review](SECURITY_REVIEW.md). Upgrade the web runtime and restart every worker/replica after PHP security updates. Load `deploy/php-security.ini` at server startup; upload-progress changes in application `ini_set()` or per-request `.user.ini` do not protect request initialisation. PHP multipart uploads can stay disabled because Concourse uses JSON. Compose binds only 127.0.0.1; place a correctly configured HTTPS reverse proxy in front. CLI checks do not verify a hosting provider’s separate FPM/Apache PHP version.

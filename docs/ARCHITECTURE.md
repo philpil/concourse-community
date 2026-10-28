@@ -1,6 +1,6 @@
 # Architecture — PHP edition
 
-PHP 8.3+ serves the application through `public/index.php`. PDO supports SQLite and MySQL/MariaDB with prepared values, validated table prefixes and transactions. The browser uses original dependency-free ES modules, CSS and hash navigation. Server-rendered public forum/topic routes provide indexable content. There are no production JavaScript package dependencies or required Composer packages.
+patched PHP 8.3.36+/8.4.27+/8.5.12+ serves the application through `public/index.php`. PDO supports SQLite and MySQL/MariaDB with prepared values, validated table prefixes and transactions. The browser uses original dependency-free ES modules, CSS and hash navigation. Server-rendered public forum/topic routes provide indexable content. There are no production JavaScript package dependencies or required Composer packages.
 
 | Location | Responsibility |
 | --- | --- |
@@ -25,13 +25,13 @@ PHP 8.3+ serves the application through `public/index.php`. PDO supports SQLite 
 
 ## Access rules
 
-Custom forum groups grant permissions additively; there is no explicit-deny override. A visible child forum still requires visible ancestors. Administrators bypass forum visibility; moderators receive only their assigned forum scopes/actions. Non-forum moderation currently uses the staff role and is not delegated with an equally granular matrix. Owner accounts are protected from demotion and suspension. Restricted administrators need the corresponding system, member, forum, settings or content permission.
+Custom forum groups grant permissions additively; there is no explicit-deny override. A visible child forum still requires visible ancestors. Only owner/forum administrators bypass forum visibility; other administrator capabilities remain independent. Moderators receive only their assigned forum scopes/actions and normal view permissions. Global non-forum moderation is limited to global moderators/content administrators; scoped forum moderators do not inherit it. Owner accounts are protected from demotion and suspension. Restricted administrators need the corresponding system, member, forum, settings or content permission.
 
 All server reads and writes must check the resource, including search, profiles, SEO routes and file delivery. Staff status never grants API access to another member's private conversation. Operators with database/filesystem access can access underlying records. Group/club gates, scheduling, hidden state, approval and soft deletion are checked server-side.
 
 ## Identity
 
-Passwords use PHP `password_hash(PASSWORD_DEFAULT)` and `password_verify`, with a 12–72 byte input policy. PHP sessions use strict mode, HttpOnly/SameSite=Lax cookies and Secure cookies for an HTTPS installation URL. Session IDs rotate on authentication; an account epoch invalidates old sessions after password/role/suspension changes. There is no member-facing session-device inventory or explicit application idle timeout yet; PHP's configured session lifetime also applies.
+Passwords use PHP `password_hash(PASSWORD_DEFAULT)` and `password_verify`, with a 12–72 byte input policy. PHP sessions use strict mode, HttpOnly/SameSite=Lax cookies and Secure cookies for an HTTPS installation URL. Session IDs rotate on authentication; an account epoch invalidates old sessions after password/role/suspension changes. Sessions have a thirty-minute idle and twelve-hour absolute limit and live in an installation-specific private directory; a member-facing device inventory is still absent.
 
 Mutations require a session CSRF token and reject conflicting Origin headers. The pre-install wizard permits HTTP/HTTPS for the exact request host to accommodate TLS termination; afterwards the exact configured external origin is required. Password recovery/verification tokens and API tokens are stored as SHA-256 digests. Recovery tokens are expiring and single use. TOTP secrets are encrypted with the installation app key; recovery codes are single use. Protect config and backups accordingly.
 

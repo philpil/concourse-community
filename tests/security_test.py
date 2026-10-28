@@ -8,6 +8,7 @@ import os
 import signal
 import subprocess
 import re
+import socket
 from pathlib import Path
 import struct
 import time
@@ -149,6 +150,45 @@ class SecurityTests(base.ForumTests):
         self.assertEqual(limited.request(f'/api/topics/{secret}')[0],404)
         result=mod.get('/api/moderation');self.assertTrue(all(x['actor_id']==uid for x in result['log']))
         self.assertEqual(self.owner.post('/api/moderation/warnings',{'user_id':self.owner_id,'reason':'Do not lock out the owner.','points':10})[0],403)
+
+
+    def test_security_20_concurrent_totp_single_use(self):
+        client,uid=self.account('ConcurrentTotpVictim');secret=client.post('/api/me/mfa/setup',{'password':base.PASSWORD})[1]['secret'];client.post('/api/me/mfa/enable',{'code':self.otp(secret)})
+        clients=[base.Client(self.base) for _ in range(4)]
+        for c in clients:c.get('/api/session')
+        code=self.otp(secret,30)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4)as pool:results=list(pool.map(lambda c:c.post('/api/auth/login',{'identity':'ConcurrentTotpVictim','password':base.PASSWORD,'code':code})[0],clients))
+        self.assertEqual(results.count(200),1,results);self.assertTrue(all(s in [200,403]for s in results),results)
+    def test_security_21_upload_quota_cannot_race(self):
+        client,uid=self.account('QuotaVictim');other=base.Client(self.base);other.get('/api/session');other.post('/api/auth/login',{'identity':'QuotaVictim','password':base.PASSWORD})
+        self.sql('INSERT INTO {assets}(owner_id,name,mime,storage_name,sha256,size,created_at) VALUES(?,?,?,?,?,?,?)',[uid,'quota.txt','text/plain','test-quota-only.bin','0'*64,100*1024*1024-100,'2026-10-28T00:00:00Z'])
+        payload={'name':'small.txt','base64':base64.b64encode(b'a'*80).decode()}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2)as pool:results=list(pool.map(lambda c:c.post('/api/assets',payload)[0],[client,other]))
+        self.assertEqual(sorted(results),[200,403],results)
+    def test_security_22_session_cookie_is_isolated_per_installation(self):
+        client,uid=self.account('IsolationVictim');sid=next(c.value for c in client.jar if c.name=='CONCOURSEID')
+        with socket.socket()as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+        path=Path(self.temp.name)/'isolated-config.php';original=Path(self.env['CONCOURSE_CONFIG']).read_text();path.write_text(original.replace(self.base,f'http://127.0.0.1:{port}').replace("'app_key' => '","'app_key' => 'different-installation-"))
+        env=self.env.copy();env['CONCOURSE_CONFIG']=str(path);env.pop('PHP_CLI_SERVER_WORKERS',None)
+        process=subprocess.Popen([*base.PHP_ARGS,'-S',f'127.0.0.1:{port}','-t','public','public/router.php'],cwd=base.ROOT,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            other=base.Client(f'http://127.0.0.1:{port}')
+            for _ in range(100):
+                try:other.get('/api/session');break
+                except Exception:time.sleep(.05)
+            self.assertEqual(other.request('/api/me',headers={'Cookie':'CONCOURSEID='+sid})[0],401)
+            self.assertEqual(client.request('/api/me')[0],200)
+        finally:process.terminate();process.wait(timeout=5)
+
+
+    def test_security_23_admin_capabilities_are_independent(self):
+        routes={'system':('/api/admin/overview','GET'),'members':('/api/admin/users','GET'),'forums':('/api/admin/forums','GET'),'settings':('/api/admin/settings','GET'),'content':('/api/admin/databases','POST')}
+        for section in routes:
+            client,uid=self.account('Capability'+section,'admin',[section])
+            for capability,(path,method)in routes.items():
+                status=client.request(path,method,{}if method=='POST'else None)[0]
+                self.assertEqual(status,(400 if method=='POST'else 200)if section==capability else 403,(section,capability,status))
+            if section=='content':self.assertEqual(client.post('/api/moderation/warnings',{'user_id':self.alice_id,'reason':'Content permissions are not member sanctions.','points':10})[0],403)
 
 
 def load_tests(loader,tests,pattern):

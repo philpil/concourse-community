@@ -124,3 +124,5 @@ Forum matrices use `{group_id,can_view,can_create,can_reply}` with booleans. Upd
 | POST | `/api/admin/languages/packs` | Import/replace `{code,name,direction,messages}`; English source protected, plain text and placeholders validated |
 
 See [LANGUAGES_AND_THEMES.md](LANGUAGES_AND_THEMES.md). Packs use existing settings records in bounded chunks; no schema change is required. General settings no longer accept arbitrary language/RTL strings; use the validated language endpoints.
+
+Security update: password changes/reset and MFA changes revoke API tokens/other sessions. MFA setup refuses replacement while MFA is enabled; disable with password plus a fresh factor first. Accepted authenticator counters are consumed once. CSRF rotates on security changes; browser clients should accept a returned `csrf`. Scoped forum moderators cannot use global content/warning endpoints. Admin capabilities are independent. See the security review for exact coverage.

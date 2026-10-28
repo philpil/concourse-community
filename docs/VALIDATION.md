@@ -28,3 +28,7 @@ A passing suite does not establish feature parity or production security. Live S
 ## Language/theme update
 
 Three additional HTTP methods verify theme persistence and CSS validation, guest/member denial, automatic locale/cookie/default selection, RTL HTML, pack bounds/placeholders/HTML rejection, large Unicode pack chunking/replacement, and logo publication/revocation. `node tests/i18n.mjs` checks translated HTML/text templates, numbered substitutions, English fallback, dynamic content isolation, safe escaping and bundled-pack placeholders. The theme pages and translation editor were inspected in a browser using a clearly labelled fictional UI fixture; database persistence and permissions are independently covered by real HTTP tests. Authenticated full-browser regression and native-speaker review remain incomplete.
+
+## Security regression pass — 28 October 2026
+
+The new suites add 23 adversarial HTTP methods, protected-route enumeration, concurrent reset/recovery/TOTP/quota cases, per-installation session isolation, 610 malicious inputs per Markdown renderer, 24 cryptographic/runtime assertions, five local TLS SMTP tests and three packaged Apache tests. CI now targets patched PHP 8.3/8.4/8.5 with SQLite/MariaDB and runs Semgrep/Trivy. Read [SECURITY_REVIEW.md](SECURITY_REVIEW.md) and the exact commit’s Actions result; historical passing counts do not replace current evidence.

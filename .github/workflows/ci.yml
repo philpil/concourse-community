@@ -22,7 +22,9 @@ jobs:
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
         with:
           php-version: ${{ matrix.php }}
@@ -59,7 +61,9 @@ jobs:
   apache-and-scanners:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Build patched PHP Apache image
         run: docker build --pull -t concourse-security:test .
       - name: Apache hosting security tests
@@ -78,4 +82,5 @@ jobs:
       - name: Container vulnerability scan
         run: |
           ./trivy image --scanners vuln --format json --output /tmp/concourse-container-scan.json concourse-security:test
+          python3 -c 'import json,collections; d=json.load(open("/tmp/concourse-container-scan.json")); v=[v for r in d.get("Results",[]) for v in r.get("Vulnerabilities",[])]; print("All-severity container findings:",dict(collections.Counter(v["Severity"] for v in v)))'
           ./trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 concourse-security:test

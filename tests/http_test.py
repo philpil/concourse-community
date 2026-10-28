@@ -58,7 +58,7 @@ class ForumTests(unittest.TestCase):
         else:raise RuntimeError('PHP server failed to start.')
         if status!=200:raise RuntimeError(session)
         cls.driver=os.environ.get('TEST_DATABASE_DRIVER','sqlite')
-        cls.install={'driver':cls.driver,'prefix':'qa_','host':os.environ.get('TEST_DB_HOST','127.0.0.1'),'port':int(os.environ.get('TEST_DB_PORT','3306')),'database':os.environ.get('TEST_DB_NAME','concourse_test'),'db_username':os.environ.get('TEST_DB_USER','concourse'),'db_password':os.environ.get('TEST_DB_PASSWORD','test-database-password'),'install_token':cls.env['INSTALL_TOKEN'],'name':'A Different Forum Name','base_url':cls.base,'username':'Owner','email':'owner@example.invalid','password':PASSWORD,'samples':True}
+        cls.install={'driver':cls.driver,'prefix':'qa_'+os.urandom(3).hex()+'_','host':os.environ.get('TEST_DB_HOST','127.0.0.1'),'port':int(os.environ.get('TEST_DB_PORT','3306')),'database':os.environ.get('TEST_DB_NAME','concourse_test'),'db_username':os.environ.get('TEST_DB_USER','concourse'),'db_password':os.environ.get('TEST_DB_PASSWORD','test-database-password'),'install_token':cls.env['INSTALL_TOKEN'],'name':'A Different Forum Name','base_url':cls.base,'username':'Owner','email':'owner@example.invalid','password':PASSWORD,'samples':True}
         wrong=cls.owner.post('/api/install/test',{**cls.install,'install_token':'wrong'})
         if wrong[0]!=403:raise RuntimeError(wrong)
         checked=cls.owner.post('/api/install/test',cls.install)
@@ -78,6 +78,17 @@ class ForumTests(unittest.TestCase):
         else:cls.server.terminate()
         try:cls.server.wait(timeout=5)
         except subprocess.TimeoutExpired:cls.server.kill()
+        cleanup=subprocess.run([*PHP_ARGS,'tests/php/cleanup.php'],cwd=ROOT,env=cls.env,text=True,capture_output=True,check=True)
+        owned=json.loads(cleanup.stdout)
+        for name in owned['assets']:
+            if re.fullmatch(r'[a-f0-9]{48}\.bin',name):
+                file=ROOT/'storage'/'uploads'/name
+                if file.is_file():file.unlink()
+        directory=ROOT/'storage'/'sessions'/owned['sessions']
+        if directory.is_dir():
+            for file in directory.iterdir():
+                if file.is_file():file.unlink()
+            directory.rmdir()
         cls.log.close();cls.temp.cleanup()
     @classmethod
     def sql(cls,sql,params=None):
@@ -90,7 +101,7 @@ class ForumTests(unittest.TestCase):
         session=self.owner.get('/api/session');self.assertTrue(session['installed']);self.assertEqual(session['settings']['name'],'A Different Forum Name')
         self.assertEqual(self.owner.post('/api/setup',self.install)[0],409)
         self.assertEqual(self.owner.request('/api/admin/overview')[0],200)
-        config=Path(self.env['CONCOURSE_CONFIG']).read_text();self.assertIn("'prefix' => 'qa_'",config)
+        config=Path(self.env['CONCOURSE_CONFIG']).read_text();self.assertIn("'prefix' => '"+self.install['prefix']+"'",config)
         self.assertNotIn('db_password',json.dumps(session));self.assertEqual(self.guest.request('/api/admin/users')[0],401)
     def test_01_csrf_origin_and_role_boundaries(self):
         self.assertEqual(self.alice.request('/api/me','PATCH',{'bio':'forged'},{'X-CSRF-Token':'bad'})[0],403)

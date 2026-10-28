@@ -1,6 +1,6 @@
 # Concourse Community — PHP edition
 
-Original, installable **PHP forum and community software**. The application runs on PHP 8.3+ with MySQL/MariaDB or SQLite. JavaScript is used for the browser interface; **Node.js is not required to install or run the forum**.
+Original, installable **PHP forum and community software**. The application runs on patched PHP 8.3.36+/8.4.27+/8.5.12+ with MySQL/MariaDB or SQLite. JavaScript is used for the browser interface; **Node.js is not required to install or run the forum**.
 
 **Version 0.2.0, development release.** This is independently written software inspired by publicly documented forum capabilities. It is not Invision source, a licensed Invision distribution, or a claim of complete feature-for-feature compatibility with every IP.Board/Invision Community version.
 
@@ -11,6 +11,7 @@ Original, installable **PHP forum and community software**. The application runs
 - [Languages and theme editor](docs/LANGUAGES_AND_THEMES.md)
 - [Member guide](docs/MEMBER_GUIDE.md)
 - [Hosting, email, backups and recovery](docs/OPERATIONS.md)
+- [Security review, findings and PHP advisories](docs/SECURITY_REVIEW.md)
 - [Feature coverage and remaining differences](docs/FEATURE_MATRIX.md)
 - [Architecture](docs/ARCHITECTURE.md) and [internal API](docs/API.md)
 
@@ -27,7 +28,7 @@ The wizard creates tables inside the selected database; it does not create hosti
 
 ## Quick local trial
 
-With PHP 8.3+, PDO SQLite, mbstring, fileinfo and OpenSSL enabled:
+With patched PHP 8.3.36+/8.4.27+/8.5.12+, PDO SQLite, mbstring, fileinfo and OpenSSL enabled:
 
 ```bash
 php -S 127.0.0.1:8080 -t public public/router.php
@@ -66,13 +67,18 @@ The admin panel includes Colours, Typography, Layout and Branding pages with liv
 ```bash
 php bin/check.php
 python3 tests/http_test.py
+python3 tests/security_test.py
+python3 tests/render_security.py
+python3 tests/smtp_test.py
 node tests/i18n.mjs # development translation checks only
 ```
 
-The HTTP tests launch PHP and exercise real sessions and database-backed workflows. CI runs the suite against SQLite and MariaDB on PHP 8.3 and 8.4. See [validation](docs/VALIDATION.md) for the verified revision and coverage limits.
+The HTTP tests launch PHP and exercise real sessions and database-backed workflows. CI runs the suite against SQLite and MariaDB on PHP 8.3, 8.4 and 8.5. See [validation](docs/VALIDATION.md) for the verified revision and coverage limits.
 
 ## From the Node alpha
 
 The original 0.1 Node/SQLite implementation remains in Git history and the earlier ZIP. The PHP edition has a new schema and password format. There is **no automatic import from the Node alpha or Invision databases**; do not point it at an existing database prefix. Install into a fresh prefix/database and plan an explicit migration if you already have real content.
 
 Copyright © 2026 Philip Hendry. All rights reserved; no open-source redistribution licence has been selected. Not affiliated with Invision Power Services.
+
+Security maintenance: load the supplied startup INI on a public host and restart all web workers after runtime upgrades. The application version guard is not a mitigation for engine bugs that execute before application code. Existing PHP sessions are intentionally invalidated by this hardening update; sign in again. No database schema migration is required.
