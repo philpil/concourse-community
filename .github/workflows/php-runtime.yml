@@ -1,0 +1,24 @@
+name: PHP rebuild validation
+on:
+  push:
+    branches: [php-rebuild]
+permissions:
+  contents: read
+jobs:
+  php:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP syntax validation
+        run: find app public bin tests/php -name '*.php' -print0 | xargs -0 -r -n1 php -l
+      - name: Prepare temporary PHP test runtime
+        run: |
+          mkdir -p /tmp/concourse-php/bin /tmp/concourse-php/extensions
+          cp "$(command -v php8.3)" /tmp/concourse-php/bin/php
+          cp /usr/lib/php/20230831/*.so /tmp/concourse-php/extensions/
+          php -v > /tmp/concourse-php/VERSION.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: php-test-runtime
+          path: /tmp/concourse-php
+          retention-days: 1
