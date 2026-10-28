@@ -80,10 +80,14 @@ final class Database
     }
     public function upsert(string $table, array $data, array $keys): void
     {
-        $where = implode(' AND ', array_map(static fn(string $key): string => "`$key`=?", $keys));
-        $params = array_map(static fn(string $key): mixed => $data[$key], $keys);
-        if ($this->one("SELECT * FROM {{$table}} WHERE $where", $params)) $this->update($table, $data, $where, $params);
-        else $this->insert($table, $data);
+        $definition=Schema::tables()[$table]??throw new \LogicException('Unknown table.');
+        if(str_contains($definition,'created_at ')&&!isset($data['created_at']))$data['created_at']=Input::now();
+        if(str_contains($definition,'updated_at ')&&!isset($data['updated_at']))$data['updated_at']=Input::now();
+        foreach([...array_keys($data),...$keys]as$key)if(!preg_match('/^[a-z_][a-z0-9_]*$/D',$key))throw new \LogicException('Invalid column.');
+        $columns=implode(',',array_map(static fn(string $key):string=>"`$key`",array_keys($data)));$marks=implode(',',array_fill(0,count($data),'?'));$updates=array_diff(array_keys($data),$keys,['created_at']);
+        if($this->driver==='mysql'){$set=$updates?implode(',',array_map(static fn(string $key):string=>"`$key`=VALUES(`$key`)",$updates)):'`'.$keys[0].'`=`'.$keys[0].'`';$suffix=' ON DUPLICATE KEY UPDATE '.$set;}
+        else{$set=implode(',',array_map(static fn(string $key):string=>"`$key`=excluded.`$key`",$updates));$suffix=' ON CONFLICT ('.implode(',',array_map(static fn(string $key):string=>"`$key`",$keys)).') '.($updates?'DO UPDATE SET '.$set:'DO NOTHING');}
+        $this->run("INSERT INTO {{$table}} ($columns) VALUES ($marks)".$suffix,array_values($data));
     }
     public function listMarks(array $ids): string { return implode(',', array_fill(0, count($ids), '?')); }
 }

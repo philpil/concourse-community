@@ -1,72 +1,72 @@
-# Concourse Community
+# Concourse Community — PHP edition
 
-Original, self-hosted community software with a familiar forum-centred layout and a growing suite of community applications. Written independently from public product descriptions; no Invision Community source, themes, logos, templates or assets are included. Not affiliated with Invision Power Services.
+Original, installable **PHP forum and community software**. The application runs on PHP 8.3+ with MySQL/MariaDB or SQLite. JavaScript is used for the browser interface; **Node.js is not required to install or run the forum**.
 
-**Release: 0.1.0 alpha. This is a working foundation, not full Invision Community parity or a production-audited replacement.** See the detailed [feature matrix](docs/FEATURE_MATRIX.md) for the boundaries of each application.
+**Version 0.2.0, development release.** This is independently written software inspired by publicly documented forum capabilities. It is not Invision source, a licensed Invision distribution, or a claim of complete feature-for-feature compatibility with every IP.Board/Invision Community version.
 
-## Run locally
+## Start here
 
-Install **Node.js 24.14 or later in the Node 24 release line**. No npm packages, database server, bundler or paid service are required.
+- [Installation and setup wizard](docs/INSTALL.md)
+- [Administrator guide](docs/ADMIN_GUIDE.md)
+- [Member guide](docs/MEMBER_GUIDE.md)
+- [Hosting, email, backups and recovery](docs/OPERATIONS.md)
+- [Feature coverage and remaining differences](docs/FEATURE_MATRIX.md)
+- [Architecture](docs/ARCHITECTURE.md) and [internal API](docs/API.md)
 
-```bash
-npm start
-```
+## Install on a PHP host
 
-Open **http://127.0.0.1:3000**, choose your community name, and create your administrator account. Optional fictional sample content helps you explore the applications; sample accounts have no passwords and cannot sign in. There are no built-in administrator credentials.
+1. Download the repository ZIP and extract it on your PHP host.
+2. Point the website document root at `public/` (recommended), or use the supplied Apache root `.htaccess` for a subfolder installation.
+3. Create a MySQL/MariaDB database and database user in your hosting panel. SQLite can instead be selected for a simple local trial.
+4. Open the forum URL. The wizard checks PHP/extensions and creates a private `config/install.key`. Read that key through your hosting file manager or terminal.
+5. Enter the installation key, database connection and table prefix. Test the connection, choose **any forum name**, confirm the full forum URL, and create the owner account.
+6. Finish installation. You are signed into the forum. Open **Admin control panel** to manage forums, members, groups and settings.
 
-The SQLite database is created in `data/community.db`. Stop and start the server and your content will still be there. Do not delete `data/` unless you intend to discard the installation.
+The wizard creates tables inside the selected database; it does not create hosting accounts or MySQL users. It refuses to overwrite an existing table prefix and locks after success. Secrets are stored in `config/local.php`, outside the public directory.
 
-For automatic server reload while developing:
+## Quick local trial
 
-```bash
-npm run dev
-```
-
-`dev` binds to all interfaces for development previews. Use `npm start` for the loopback-only default. Configuration uses environment variables; Node does not automatically load `.env`. You can explicitly use `node --env-file=.env src/server.js`.
-
-## What you can use
-
-- **Forums:** categories, list/grid index, discussions, paginated replies, safe Markdown, quotes, editing, tags, Q&A accepted answers, polls, attachments, four reactions, topic follows, bookmarks, unread streams and permission-aware search.
-- **Members:** registration, login, profiles, account preferences, password changes, reputation leaderboard, in-app notifications and server-sent notification updates.
-- **Messenger:** participant-only private and group conversations. Administrators do not receive an application-level override to read private messages.
-- **Moderation:** reports, hide/restore posts and topics, pin/lock/move topics, warnings, account suspension, roles and an audit trail.
-- **Access:** guest/member/moderator/admin roles, additional custom groups, additive view/create/reply permissions per forum, protected direct file downloads and private staff forums.
-- **Clubs:** open, approval-based and private groups, leaders, membership management and a discussion feed.
-- **Events:** date/time scheduling, organiser edits, going/maybe RSVPs and iCalendar downloads.
-- **Publishing:** staff articles, member blogs, gallery image posts, version-labelled downloads, content comments and publishing controls.
-- **Pages and courses:** reorderable heading/text/callout page blocks; ordered course lessons and per-member completion tracking.
-- **Administration:** forum/category setup, access matrices, member roles/groups, suspension, community branding, announcements, registration settings, counts and daily posting totals.
-- **Interface:** responsive desktop/mobile layouts, keyboard focus, reduced-motion support, light/dark mode and browser-tab drafts for reply forms.
-
-## Important scope limits
-
-Commerce/payments/subscriptions, outgoing email, password-reset email, email verification, SSO/OAuth/SAML, automated spam classification, MFA, advanced permission delegation, full rich-text editing, drag-and-drop visual page layouts, sophisticated analytics, webinar/live-topic tools, native mobile push, graded quizzes/certificates and migration/import tools are **not implemented**. Public content comments and club feed posts do not yet have the full forum report/edit/moderation lifecycle. Gallery entries currently contain one image each, and download versions are labels rather than historical release storage.
-
-Read [the feature matrix](docs/FEATURE_MATRIX.md), [architecture](docs/ARCHITECTURE.md), [running and administration guide](docs/OPERATIONS.md), [API overview](docs/API.md) and [parity backlog](docs/ROADMAP.md).
-
-## Checks
+With PHP 8.3+, PDO SQLite, mbstring, fileinfo and OpenSSL enabled:
 
 ```bash
-npm run check
-npm test
+php -S 127.0.0.1:8080 -t public public/router.php
 ```
 
-Tests use real HTTP requests against isolated SQLite databases. They cover accounts, CSRF, privacy across discovery routes, private attachments and messages, discussions, moderation, Q&A, polls, group permissions, publishing, clubs, events, course progress and reopening a persisted database. GitHub Actions is configured to run syntax checks and tests.
+Open `http://127.0.0.1:8080`, read `config/install.key`, and select SQLite in the wizard. There is no default administrator password. Optional sample accounts have no passwords and cannot sign in.
 
-## Backups
+Composer is optional; there are no Composer runtime packages to download. The supplied `composer.json` declares PHP/extension requirements and convenience scripts.
+
+## What is implemented
+
+- Naming/database/owner installation wizard; MySQL/MariaDB and SQLite; independent table prefixes.
+- Categories, nested forums, forum rules, redirects, topic prefixes, private forums, group permissions and per-forum moderator scopes.
+- Visual editor with safe Markdown storage, quotes/multi-quote, attachments/reuse, edits and revision history, scheduled topics, multiple poll questions and multi-choice voting.
+- Follows, bookmarks, unread/custom activity streams, advanced topic filters, saved server drafts, accepted answers, reactions, ranks, badges and automatic custom-group promotions.
+- Email-verification and password-recovery tokens, TOTP two-factor login and recovery codes, avatar/cover uploads, signatures, ignore controls and account exports.
+- Participant-only private/group messaging, attachments, read state, leaving conversations and member search.
+- Moderation reports, post approval, scoped actions, bulk tools, split/merge, soft deletion/recycle bin, assignments, warnings and timed posting/account restrictions.
+- In-app notifications, configurable preferences, an SMTP mail queue, email/digest worker and browser notification preferences. Live notification counts use periodic polling suitable for PHP hosting.
+- Public/open/closed/private/read-only clubs, membership approval, invitations and ownership transfer.
+- Events, RSVPs/attendee lists, recurrence in calendar exports and constrained UTC iCalendar imports.
+- Articles, member blog entries, content revisions/comments/moderation, gallery albums/multiple images, download release history and reviews.
+- Reorderable page blocks and feed blocks, column settings, structured databases and approved member records.
+- Stable course lesson IDs, sections, completion, sequential access, server-graded quizzes and verifiable completion certificates.
+- Scoped API tokens; search-readable topic/forum pages, canonical metadata, sitemap/robots, site branding and light/dark appearance.
+- Admin members/groups/forums/access/branding/recognition panels, installation/system information, database export/import tools, Docker configuration and PHP CI checks.
+
+See the feature matrix for implementation depth and limitations. Full commerce, social/enterprise SSO, webhook delivery, full background web push, advanced analytics and live webinars are not implemented; they are not presented as working integrations.
+
+## Testing
 
 ```bash
-npm run backup
+php bin/check.php
+python3 tests/http_test.py
 ```
 
-This uses SQLite's online backup API and includes uploaded files, which are stored as database BLOBs. Backups contain private conversations, emails and password hashes. Keep them private and exercise restoration in a separate installation. See [operations](docs/OPERATIONS.md).
+The HTTP tests launch PHP and exercise real sessions and database-backed workflows. CI runs the suite against SQLite and MariaDB on PHP 8.3 and 8.4. See [validation](docs/VALIDATION.md) for the verified revision and coverage limits.
 
-## Deployment
+## From the Node alpha
 
-Run a single Node process with a persistent local disk behind an HTTPS reverse proxy. For production mode, set `NODE_ENV=production`, an exact HTTPS `PUBLIC_URL`, and a private random `SETUP_TOKEN` of at least 24 characters before the first installation. The installer requires that token. The application rejects incomplete production configuration and sets secure session cookies.
+The original 0.1 Node/SQLite implementation remains in Git history and the earlier ZIP. The PHP edition has a new schema and password format. There is **no automatic import from the Node alpha or Invision databases**; do not point it at an existing database prefix. Install into a fresh prefix/database and plan an explicit migration if you already have real content.
 
-A Dockerfile is provided. Mount `/app/data`, configure the required environment variables and terminate HTTPS at your reverse proxy. The container image definition has not been exercised in this environment; the Node application and database paths are covered by tests. This release should receive deployment-specific security review before accepting public registrations.
-
-## Ownership and contributions
-
-No open-source redistribution licence has been selected. Copyright © 2026 Philip Hendry. All rights reserved. You can select an appropriate licence before publishing the repository publicly. See [CONTRIBUTING.md](CONTRIBUTING.md) for the code organisation and contribution expectations.
+Copyright © 2026 Philip Hendry. All rights reserved; no open-source redistribution licence has been selected. Not affiliated with Invision Power Services.

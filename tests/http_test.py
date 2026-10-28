@@ -211,6 +211,39 @@ class ForumTests(unittest.TestCase):
         group=self.owner.post('/api/admin/groups',{'name':'Custom access group','min_posts':2});self.assertEqual(group[0],200,group[1])
         self.assertEqual(self.owner.request(f'/api/admin/users/{self.owner_id}','PATCH',{'role':'member'})[0],400)
         self.assertEqual(self.owner.request(f'/api/admin/users/{self.owner_id}','PATCH',{'banned':True})[0],400)
+    def test_16_gallery_albums_profile_images_and_private_files(self):
+        image='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j0uoAAAAASUVORK5CYII='
+        upload=self.alice.post('/api/assets',{'name':'profile.png','base64':image});self.assertEqual(upload[0],200,upload[1]);asset=upload[1]['id']
+        self.assertEqual(self.guest.request(f'/api/assets/{asset}')[0],404)
+        self.assertEqual(self.alice.request('/api/me','PATCH',{'bio':'A profile','location':'Somewhere','signature':'My signature','avatar_id':asset})[0],200)
+        self.assertEqual(self.guest.request(f'/api/assets/{asset}')[0],200)
+        self.assertEqual(self.bob.request('/api/me','PATCH',{'avatar_id':asset})[0],400)
+        album=self.alice.post('/api/albums',{'title':'Test image album','description':'A real image fixture.'});self.assertEqual(album[0],200,album[1])
+        item=self.alice.post('/api/content',{'kind':'gallery','title':'A gallery image','body':'An original image fixture.','album_id':album[1]['id'],'asset_id':asset,'metadata':{'images':[asset]}});self.assertEqual(item[0],200,item[1])
+        self.assertEqual(self.guest.get(f'/api/content/{item[1]["id"]}')['images'][0]['id'],asset)
+    def test_17_scoped_moderators_and_restricted_administrators(self):
+        client=Client(self.base);client.get('/api/session')
+        result=client.post('/api/auth/register',{'username':'Scoped Moderator','email':'scoped@example.invalid','password':PASSWORD});self.assertEqual(result[0],200,result[1]);member=result[1]['user']['id']
+        self.assertEqual(self.owner.request(f'/api/admin/users/{member}','PATCH',{'role':'moderator','scopes':[{'forum_id':2,'capabilities':['hide','edit','approve']}]})[0],200)
+        self.assertEqual(client.post('/api/auth/login',{'identity':'Scoped Moderator','password':PASSWORD})[0],200)
+        allowed=self.topic();other=self.topic(forum=3)
+        first=self.owner.get(f'/api/topics/{allowed}')['posts'][0]['id'];second=self.owner.get(f'/api/topics/{other}')['posts'][0]['id']
+        self.assertEqual(client.post(f'/api/moderation/posts/{first}',{})[0],200)
+        self.assertEqual(client.post(f'/api/moderation/posts/{second}',{})[0],403)
+        self.assertEqual(client.request('/api/admin/users')[0],403)
+        self.assertEqual(self.owner.request(f'/api/admin/users/{member}','PATCH',{'role':'admin','admin_permissions':['members']})[0],200)
+        self.assertEqual(client.post('/api/auth/login',{'identity':'Scoped Moderator','password':PASSWORD})[0],200)
+        self.assertEqual(client.request('/api/admin/users')[0],200)
+        self.assertEqual(client.request('/api/admin/forums')[0],403)
+        self.assertEqual(client.request('/api/admin/settings')[0],403)
+        self.assertEqual(client.request(f'/api/admin/users/{self.owner_id}','PATCH',{'role':'member'})[0],403)
+    def test_18_case_insensitive_names_and_private_parent_inheritance(self):
+        client=Client(self.base);client.get('/api/session')
+        self.assertEqual(client.post('/api/auth/register',{'username':'oWnEr','email':'different@example.invalid','password':PASSWORD})[0],409)
+        created=self.owner.post('/api/admin/forums',{'category_id':1,'parent_id':4,'title':'Child of a private forum','description':'Inherited visibility','permissions':[{'group_id':1,'can_view':True},{'group_id':2,'can_view':True,'can_create':True,'can_reply':True}]});self.assertEqual(created[0],200,created[1]);forum=created[1]['id']
+        topic=self.topic(self.owner,forum=forum)
+        self.assertEqual(self.guest.request(f'/api/topics/{topic}')[0],404)
+        self.assertFalse(any(f['id']==forum for category in self.guest.get('/api/forums')['categories'] for f in category['forums']))
     def test_80_email_tokens_are_single_use_and_expire(self):
         self.charlie.post('/api/me/verify')
         body=self.sql('SELECT body FROM {mail_queue} WHERE recipient=? ORDER BY id DESC LIMIT 1',['charlie@example.invalid'])[0]['body']

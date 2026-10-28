@@ -85,9 +85,10 @@ final class App
     }
     public function limit(string $key, int $max, int $seconds = 60): void
     {
-        $bucket = hash('sha256', $key); $row = $this->db->one('SELECT * FROM {rate_limits} WHERE bucket=?', [$bucket]);
-        if (!$row || (int)$row['expires_at'] < time()) $this->db->upsert('rate_limits', ['bucket' => $bucket, 'hits' => 1, 'expires_at' => time() + $seconds], ['bucket']);
-        else { $this->db->run('UPDATE {rate_limits} SET hits=hits+1 WHERE bucket=?', [$bucket]); HttpError::check((int)$row['hits'] < $max, 429, 'Too many requests. Please try again shortly.'); }
+        $bucket=hash('sha256',$key);$time=time();
+        if($this->db->driver==='mysql')$this->db->run('INSERT INTO {rate_limits}(bucket,hits,expires_at) VALUES(?,1,?) ON DUPLICATE KEY UPDATE hits=IF(expires_at<?,1,hits+1),expires_at=IF(expires_at<?,?,expires_at)',[$bucket,$time+$seconds,$time,$time,$time+$seconds]);
+        else $this->db->run('INSERT INTO {rate_limits}(bucket,hits,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=CASE WHEN expires_at<? THEN 1 ELSE hits+1 END,expires_at=CASE WHEN expires_at<? THEN ? ELSE expires_at END',[$bucket,$time+$seconds,$time,$time,$time+$seconds]);
+        HttpError::check((int)$this->db->scalar('SELECT hits FROM {rate_limits} WHERE bucket=?',[$bucket])<=$max,429,'Too many requests. Please try again shortly.');
     }
     public function notify(int $user, string $text, string $href, string $kind = 'reply'): void
     {

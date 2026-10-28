@@ -1,47 +1,51 @@
-# Architecture
+# Architecture — PHP edition
 
-## Runtime and layout
+PHP 8.3+ serves the application through `public/index.php`. PDO supports SQLite and MySQL/MariaDB with prepared values, validated table prefixes and transactions. The browser uses original dependency-free ES modules, CSS and hash navigation. Server-rendered public forum/topic routes provide indexable content. There are no production JavaScript package dependencies or required Composer packages.
 
-Node.js 24 serves the HTML/CSS/JavaScript application and JSON API. The browser uses native ES modules and hash navigation. SQLite stores all durable records, including uploaded files. There are no production npm dependencies and no third-party CDN dependencies.
-
-| File | Responsibility |
+| Location | Responsibility |
 | --- | --- |
-| `src/server.js` | Process startup and graceful shutdown |
-| `src/app.js` | HTTP handling, request limits, sessions, account routes, notifications and SSE |
-| `src/database.js` | Connection setup, numbered migration entry, prepared queries and transactions |
-| `src/security.js` | Validation, password derivation, upload sniffing and bounded request limiting |
-| `src/access.js` | Forum visibility, read/write checks and club access |
-| `src/forums.js` | Discussions, posts, polls, search, reactions, files and member discovery |
-| `src/community.js` | Messages, clubs, events, publishing and course progress |
-| `src/admin.js` | Administration, permissions, reports, warnings and audit records |
-| `src/seed.js` | Optional original sample content and initial forum structure |
-| `public/app.js` | Interface, navigation, form handlers and page builders |
-| `public/ui.js` | Escaping, small safe Markdown renderer, icons and formatting |
-| `migrations/001_initial.sql` | First schema, foreign keys, indexes and role constraints |
-| `tests/integration.test.js` | Isolated HTTP-level acceptance and access-boundary tests |
+| `app/bootstrap.php` | Autoloading, private directories, error logging |
+| `app/App.php` | Request identity, sessions, settings, rate limits, notifications |
+| `app/Database.php`, `app/Schema.php` | Portable PDO queries and current schema |
+| `app/Installer.php`, `app/Seed.php` | One-time keyed setup, schema and optional original sample data |
+| `app/Access.php` | Forum inheritance, scoped moderation, club/content visibility |
+| `app/Domain/Accounts.php` | Identity, recovery, MFA, preferences and API tokens |
+| `app/Domain/Forums.php` | Topics, posts, polls, search, drafts, streams and reputation |
+| `app/Domain/Admin.php` | Administrative permissions, moderation and audit records |
+| `app/Domain/Community.php` | Private conversations, clubs and calendar |
+| `app/Domain/Publishing.php` | Articles, blogs, gallery, downloads, pages and courses |
+| `app/Domain/Assets.php` | Upload validation, private storage and authorised delivery |
+| `app/Http/Kernel.php`, `app/Http/Pages.php` | Routing, CSRF/origin checks, headers, public SSR/SEO |
+| `app/Support/` | Validation, safe Markdown, TOTP encryption, SMTP transport |
+| `public/app.js`, `public/features.js` | Views, account/admin workflows and browser navigation |
+| `public/installer.js`, `public/editor.js` | Setup UI and constrained visual/Markdown editor |
+| `config/local.php`, `storage/` | Private generated configuration, uploads, sessions and logs |
+| `bin/`, `tests/` | CLI operations and real HTTP acceptance tests |
 
-## Data flow
+## Access rules
 
-The server validates method/path, session and role. Mutations require the session's CSRF token and reject a conflicting Origin. Domain handlers validate input and enforce access before querying or mutating records. Related writes use a single transaction; public lists and search share the forum access predicate. Individual file routes independently check access rather than relying on the visibility of the page linking to them.
+Custom forum groups grant permissions additively; there is no explicit-deny override. A visible child forum still requires visible ancestors. Administrators bypass forum visibility; moderators receive only their assigned forum scopes/actions. Non-forum moderation currently uses the staff role and is not delegated with an equally granular matrix. Owner accounts are protected from demotion and suspension. Restricted administrators need the corresponding system, member, forum, settings or content permission.
 
-Forum permissions combine Guests, Members, Moderators, Administrators and any custom groups. A permission granted by any applicable group grants access; there is no explicit-deny override. Only administrators bypass forum permissions. Moderators have global moderation privileges for content they can access; forum-specific moderator delegation is future work. Staff can access all club feeds and unpublished content. Private messages have participant-only access even for staff at the API level; the server/database operator can naturally access underlying records.
+All server reads and writes must check the resource, including search, profiles, SEO routes and file delivery. Staff status never grants API access to another member's private conversation. Operators with database/filesystem access can access underlying records. Group/club gates, scheduling, hidden state, approval and soft deletion are checked server-side.
 
-## Authentication
+## Identity
 
-Sessions contain 256-bit random identifiers, stored as SHA-256 digests in SQLite. The cookie is HttpOnly, SameSite=Lax and Secure in production/HTTPS configuration. Sessions expire after seven days. Login and password changes rotate sessions; suspension and role changes revoke affected sessions. CSRF tokens are independent random values associated with sessions. Passwords use asynchronous scrypt (`N=32768`, `r=8`, `p=1`, random 16-byte salts, 64-byte derived keys).
+Passwords use PHP `password_hash(PASSWORD_DEFAULT)` and `password_verify`, with a 12–72 byte input policy. PHP sessions use strict mode, HttpOnly/SameSite=Lax cookies and Secure cookies for an HTTPS installation URL. Session IDs rotate on authentication; an account epoch invalidates old sessions after password/role/suspension changes. There is no member-facing session-device inventory or explicit application idle timeout yet; PHP's configured session lifetime also applies.
 
-Expired sessions are deleted hourly. SSE connections revalidate their session periodically and close on logout/password/role/suspension changes. Notification payloads carry no private content; the browser fetches its own notification list. Mentions currently recognise simple usernames without spaces.
+Mutations require a session CSRF token and reject conflicting Origin headers. The pre-install wizard permits HTTP/HTTPS for the exact request host to accommodate TLS termination; afterwards the exact configured external origin is required. Password recovery/verification tokens and API tokens are stored as SHA-256 digests. Recovery tokens are expiring and single use. TOTP secrets are encrypted with the installation app key; recovery codes are single use. Protect config and backups accordingly.
+
+Bearer API tokens carry read/write scopes and the account's normal resource permissions. Account security operations also require an interactive session. Tokens are not a substitute for a fine-grained, versioned third-party integration API.
 
 ## Content and files
 
-Member content is always escaped before rendering. The intentionally small Markdown renderer does not accept raw HTML, embedded script, iframes or member-supplied images. HTTPS/HTTP Markdown links use `noopener noreferrer nofollow`. First-party attachments and gallery images use authenticated same-origin URLs. CSP restricts scripts to the same origin; inline styles support per-forum colours, charts and theme controls. SVG uploads and arbitrary HTML are rejected.
+The constrained visual editor serialises to an escaped Markdown subset. Raw member HTML, SVG uploads and executable embeds are not accepted. Both PHP SSR and browser rendering escape member text. CSP restricts scripts and connections to the same origin. Inline styles support selected theme colours and layout; a comprehensive accessibility/security audit is still needed.
 
-Files are limited to 8 MB each, 5 per forum post and an initial 100 MB allowance per uploader. MIME is derived from file signatures or a constrained TXT extension, independently of supplied MIME. This is type validation, **not antivirus scanning**. ZIP/PDF/text files are forced to download, images may display inline, and file responses carry a restrictive CSP. Published gallery/download entries make their attached file public. Unattached uploads remain visible only to the uploader and staff.
+Uploaded bytes live outside the web root. MIME/type, image structure, size and ownership are validated independently of browser claims. Assets are reauthorised when delivered based on their published content, forum, conversation or profile use. Binary downloads get attachment headers and a restrictive file CSP. Type validation does not perform antivirus scanning or transcoding.
 
-Course progress currently uses lesson positions. Reordering/removing lessons after members start can invalidate the meaning of their stored progress; avoid doing that in this alpha. Stable lesson identifiers and progress migration are in the backlog.
+Courses use stable lesson IDs; reordering preserves existing completion identity. Quiz answers are stripped from student responses and graded on the server. Course revisions, certificate revocation, formal assessment and proctoring are not complete enterprise learning workflows.
 
-## Scale and future seams
+## Operational limits
 
-SQLite WAL is appropriate for a small single-server evaluation. Database operations are synchronous and some counts are calculated on demand. This is not yet designed or measured for a large installation. Before multi-instance deployment, move rate limits and SSE coordination to a shared service, add an indexed search engine, stream uploads into object storage, and establish a database adapter/migration path for PostgreSQL. Add integration boundaries for email, payments and external events only alongside tested failure/retry behaviour.
+There is no SSE service in the PHP edition; open pages poll notifications. SMTP and digest work is performed by CLI cron. Several discovery/content queries load and filter records before pagination; indexed cross-application search and load optimisation remain required for large sites. PHP sessions/uploads are local files. Shared-session deployment, external object storage, background push, payment providers and SSO adapters have not been implemented.
 
-The browser is intentionally dependency-free, but `public/app.js` should be split into view/controller modules before significant further expansion. Keep database access in server domain modules; never make permission checks UI-only.
+Schema version 2 represents the first PHP release in this branch. Installation creates a new schema only; it does not silently alter an installed database. See [OPERATIONS.md](OPERATIONS.md) for backup/restore and upgrade limitations.

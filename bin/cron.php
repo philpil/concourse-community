@@ -6,6 +6,7 @@ $app=new Concourse\App(null,false);
 if(!$app->db)throw new RuntimeException('Install the forum first.');
 $lock=fopen(ROOT.'/storage/cron.lock','c');if(!flock($lock,LOCK_EX|LOCK_NB))exit;
 try{
+    if(in_array('--retry-failed',$argv,true))$app->db->run('UPDATE {mail_queue} SET attempts=0,last_error=NULL WHERE sent_at IS NULL');
     $mailer=new Concourse\Support\Mailer($app);$digests=$mailer->digests();$mail=$mailer->flush();
     $app->db->run('DELETE FROM {rate_limits} WHERE expires_at<?',[time()-86400]);
     $app->db->run('DELETE FROM {auth_tokens} WHERE expires_at<?',[gmdate('Y-m-d\TH:i:s\Z',time()-7*86400)]);

@@ -1,42 +1,36 @@
-# Feature matrix — 0.1.0
+# Feature matrix — 0.2 PHP edition
 
-The target is an independently implemented community suite with comparable capabilities, rather than source or branding compatibility. “Working core” means the listed workflow is backed by the server and SQLite. It does not imply complete parity with the corresponding reference application.
+Concourse is an independent implementation using original source and assets. It is not affiliated with Invision and is not yet a complete replacement for every Invision Community application or plan. “Implemented” below means a real server-backed workflow, with the listed limits; it does not certify full parity or production readiness.
 
-Public references inspected on 27 October 2026:
+Public reference descriptions reviewed for requirements include [platform features](https://invisioncommunity.com/platform-features/), historical [forums](https://invisioncommunity.com/__old/features/forums/), [clubs](https://invisioncommunity.com/__old/features/clubs/), [permissions](https://invisioncommunity.com/4guides/security-and-rules/member-permissions-r305/) and [moderation](https://invisioncommunity.com/4guides/staff-and-moderation/moderating-content-r74/). Historical guides do not establish a current vendor version's full specification. No proprietary source or theme was used.
 
-- https://invisioncommunity.com/platform-features/
-- https://invisioncommunity.com/__old/features/forums/
-- https://invisioncommunity.com/__old/features/clubs/
-- https://invisioncommunity.com/4guides/security-and-rules/member-permissions-r305/
-- https://invisioncommunity.com/4guides/staff-and-moderation/moderating-content-r74/
-
-Only public feature descriptions informed the requirements. The old feature and guide URLs describe historical behaviour and are not a guarantee about the current vendor version.
-
-| Area | Implemented and usable | Remaining for broader parity |
+| Area | Implemented | Remaining / limits |
 | --- | --- | --- |
-| Forums | Categories, forum order, permissions, standard/Q&A forums, list/grid index, topic lists, pagination | Nested subforums, redirects, topic prefixes, per-forum rules and display modes |
-| Discussions | Create/reply/edit, safe Markdown, quoting, tags, attachments, accepted answer | Full WYSIWYG, autosaved server drafts, revision history, scheduled posts, split/merge topics, multi-quote |
-| Polls | One question, 2–10 choices, one vote per member, change vote, totals | Multiple questions, multiple choice, time limits, anonymity settings |
-| Reactions | Like/thanks/insightful/celebrate, one reaction per member per post, leaderboard | Configurable reaction sets, rank rules, awarded badges, achievements, expert programme |
-| Discovery | Title/body search with permissions, tags, unread/followed/bookmarked streams | Full-text search index, advanced author/date filters, related content, global cross-app search, saved custom streams |
-| Members | Registration, scrypt passwords, sessions, profiles, password changes, suspended users | Verified email, password recovery, avatar/cover uploads, MFA, ignore lists, notification preferences, account export/deletion tools |
-| Permissions | Additive custom-group permissions per forum, base roles, server-side checks | Per-club/page/content permissions, group promotions, per-forum moderator delegation, fine-grained admin permissions |
-| Messenger | Participant-only private/group threads, replies, pagination, notifications | Recipient search/pagination within compose, opt-out/blocking, leaving conversations, read receipts, attachments |
-| Notifications | In-app list, mark read, live SSE updates, follows, mentions of simple usernames | Email/digests/push, granular preferences, multiword-username mention picker, browser background push |
-| Moderation | Forum reports, hide/restore, lock/pin/move, warnings, suspension, audit trail | Forum post approval queue, bulk tools, topic assignments, automatic sanctions, automated spam filtering, time-limited warnings, consistent moderation across other modules |
-| Clubs | Open/closed/private, membership requests, leaders, member management, feed | Public/read-only club variants, invite acceptance, nested forum/gallery/calendar/download apps, granular moderation, group leaving/ownership transfer |
-| Events | Create/edit, date/time, RSVP changes, counts, iCalendar export | Recurrence, event-level permissions, ticketing, venue/maps integration, calendar imports, RSVP attendee list UI |
-| Articles/blogs | Publishing, owner/staff editing, staff unpublish, comments | Blog containers, categories, editorial workflow, scheduling, rich media embeds, comment moderation |
-| Gallery | One image per entry, image validation, description/comments | Albums, batch uploads, video, EXIF handling, thumbnails, quotas per group, image moderation |
-| Downloads | Validated uploads, descriptions, version label, changelog, file delivery | Retained release history, paid files, approval workflows, reviews, download counts, external storage |
-| Pages | Add/reorder/remove heading, text and callout blocks | Drag/drop layout canvas, data feeds, databases/schema builder, templates, custom HTML/CSS controls |
-| Courses | Ordered text lessons and private member completion | Sections, graded quizzes, gating, enrolment policy, certificates, prerequisites, progress migration after course edits |
-| Appearance | Name, tagline, accent colour, announcement, light/dark mode, responsive layouts | Full visual theme editor, theme packages, typography/spacing controls, translations, RTL |
-| Analytics | Member/topic/post/club totals, daily post counts, audit trail | DAU/MAU, retention cohorts, response time, trends, report exports, sentiment |
-| Commerce | None; application status explicitly says not implemented | Gateway integration, verified webhooks, products, subscriptions, invoices, refunds, tax and automatic group assignment |
-| Integrations | Internal cookie/CSRF JSON API, SSE notifications | Public API tokens, documented versioned external API, webhooks/retries, OAuth/SAML, third-party integrations |
-| Live topics | Notification events only | Chat/webinars, presence/typing indicators, live-topic conversion and replay |
-| Migration | None | Legally obtained export importers, attachment mapping, URL redirects, password-reset migration and validation |
-| Operations | SQLite migrations, online backup command, Dockerfile, checks/CI config | Restore automation, schema upgrade suite, observability, distributed deployment, large-community load tests |
+| PHP setup | PHP 8.3+, MySQL/MariaDB or SQLite, requirements, private install key, connection test, table prefix, forum name/URL, owner creation, setup lock | Hosting DB/user must already exist; no automatic host provisioning or upgrade wizard |
+| Admin panel | Dashboard, settings/branding, categories, nested forums, permissions, users/groups/roles, moderator scopes, restricted admins, audit | More granular cross-app staff delegation; invite/anonymise are API-only |
+| Forums | Standard/Q&A, nested sections, redirects, rules, prefixes, sorting, parent visibility, list/grid, pagination | Exact vendor display options and reusable templates |
+| Posting | Visual/Markdown editor, attachments, tags, quoting/multi-quote, title edits, revisions, server drafts, schedules | Editor is a safe subset; rich embeds and full WYSIWYG equivalence absent |
+| Polls | Multiple questions/options, multi-choice, closing dates, changed votes, totals | Full anonymous/result-visibility policy matrix |
+| Discovery | ACL-aware forum search, author/date/tag/sort filters, unread/followed/bookmarked views, saved streams | Indexed cross-app search, related content and large-community optimisation |
+| Accounts | Case-insensitive usernames, signup/login, expiring recovery/verification, TOTP/recovery codes, profile/avatar/cover/signature, ignores, export | Device/session inventory, social login, full self-service deletion/retention |
+| Reputation | Reactions, leaderboard, rank thresholds, badges, group promotion conditions | Configurable reaction sets, broad achievement engine and expert programmes |
+| Messaging | Participant-only group threads, searchable recipients, attachments, read state, leaving, ignores | More extensive inbox folders, lifecycle and retention policies |
+| Notifications | In-app polling, preferences, browser notification permission, SMTP queue/retry, daily/weekly digest | Live SMTP not externally verified; no service-worker/background push or fine-grained per-event preference matrix |
+| Moderation | Reports, approval, hide/restore, locks/pins/moves, bulk actions, split/merge, assignments, recycle bin, timed warnings/sanctions, word replacements | Automated spam scoring, configurable sanction policy engine, antivirus and comprehensive cross-app delegation |
+| Clubs | Public/open/closed/private/read-only, requests, invitations/acceptance, feed editing/reporting, ownership transfer/leave, club-linked content | Fully independent club forum/calendar/download applications and granular per-club roles |
+| Events | Create/edit, visibility, RSVP/attendees, recurrence metadata/ICS export | Import is constrained UTC VEVENT and API-only; no ticketing/maps, no full recurring occurrence editor |
+| Publishing | Articles/blog entries, owner/staff edits, scheduling, revisions, comments/reports | Blog containers, rich editorial workflow/categories and media embeds |
+| Gallery | Albums, batch images, access checks, comments/reporting | Video, EXIF processing, generated thumbnails and per-group quotas |
+| Downloads | Private validated files, retained releases, reviews and download counts | Paid files, external storage and complete approval/category workflows |
+| Pages | Reorderable blocks, column layouts, feeds, structured databases/fields, submitted-record approval | Full drag/drop canvas, theme/template engine and complete database editing workflow |
+| Courses | Sections, stable lesson IDs, sequential progress, group gates, server-graded quizzes and certificate codes | Formal enrolment/prerequisite policies, assessment lifecycle, certificate revocation and proctoring |
+| Appearance | Custom name/tagline/accent, announcements, light/dark, responsive layout | Full theme packages, localisation/RTL and comprehensive accessibility audit |
+| SEO | Public forum/topic SSR, canonical/meta tags, robots and permission-filtered sitemap | Equivalent server-rendered routes for every suite application |
+| Analytics | Basic totals, daily posts and audit log | Retention/cohorts, detailed engagement, exports and sentiment |
+| Commerce | Not implemented | Checkout, products, recurring subscriptions, invoices/refunds/tax and verified idempotent gateway webhooks |
+| Integrations | Same-origin JSON API, hashed personal tokens with read/write scopes | Versioned granular public API, outbound webhooks/retries, OAuth/OIDC/SAML and provider integrations |
+| Live | Open-page notification updates | Webinars, typing/presence, live chat and replay workflows |
+| Import/export | Matching Concourse PHP JSON export/import plus uploads/config backup instructions | No Invision importer, Node-alpha converter, resumable migration or redirect mapping |
+| Operations | Private config/uploads, PHP CLI cron, Docker/Compose definitions, SQLite/MariaDB CI | Docker build unverified locally, versioned schema upgrades, backup restore drill, independent audit and load testing |
 
-Every “remaining” item is unfinished work, not a hidden working feature. No paid or external integration is simulated as complete.
+Validation evidence is in [VALIDATION.md](VALIDATION.md); ongoing work is in [ROADMAP.md](ROADMAP.md). Unimplemented external integrations do not become functional by adding an API key.

@@ -1,7 +1,9 @@
 # Security reporting and release status
 
-Concourse Community 0.1 is an alpha. It includes explicit authentication/access boundaries and HTTP integration tests, but has not received an independent security audit. Do not treat the feature matrix as a certification of public-hosting readiness.
+Concourse Community 0.2 PHP is an alpha with HTTP acceptance tests and server-side access enforcement. It has not received an independent security audit or large-community load certification.
 
-Report vulnerabilities privately to the repository owner; do not put credentials, private member data or a working exploit against a real installation in a public issue. Reproduce with fictional data in an isolated installation. Enable GitHub private vulnerability reporting if the repository is published.
+Report vulnerabilities privately to the repository owner. Keep credentials, member data and real-site exploits out of public issues. Use fictional data in an isolated installation. Enable GitHub private vulnerability reporting before publishing the repository.
 
-Known boundaries and deployment guidance are in `docs/ARCHITECTURE.md` and `docs/OPERATIONS.md`. Particularly relevant unfinished work: account recovery and email verification, MFA, comprehensive cross-application moderation, upload scanning, retention/export/deletion, distributed abuse limits, independent security review and load testing.
+Use HTTPS, a `public/` document root and private configuration/backups/uploads. Keep the installation key private, install promptly and retain the original app key securely. Configure verified SMTP and cron before requiring email verification. Upload validation is not antivirus scanning. Run PHP with errors logged privately, not displayed to visitors.
+
+Read [architecture](docs/ARCHITECTURE.md), [operations](docs/OPERATIONS.md) and [validation](docs/VALIDATION.md) for actual controls and limits. Remaining work includes session/device management, retention/deletion policy, cross-app granular moderation, upload scanning, trusted proxy/distributed deployment support and an independent audit. Do not publish secrets in Git.

@@ -1,57 +1,62 @@
-# Running and administering Concourse
+# Operations — PHP edition
 
-## First installation
+Install with [INSTALL.md](INSTALL.md), then use [ADMIN_GUIDE.md](ADMIN_GUIDE.md) for everyday administration. The application runs on PHP 8.3+ with PDO MySQL/MariaDB or SQLite. Node is used only for JavaScript syntax checks in development; it is not the server.
 
-1. Use Node 24.14+ (the Node 24 line).
-2. Run `npm start` and open `http://127.0.0.1:3000`.
-3. Enter your community name and administrator username/email/password. Passwords require 12–128 characters.
-4. Keep the fictional samples selected for evaluation, or clear them for a nearly empty forum. The initial categories and welcome discussion are still created.
-5. Use **Admin control panel → Brand & settings** for name, accent, tagline, announcements and registration settings.
+## Hosting
 
-There is no default administrator password. Sample users are illustrative and cannot authenticate. Installation cannot be repeated after an administrator exists.
+Use HTTPS and point the web document root at `public/`. Keep `config/`, `storage/`, backups and database files outside the public document root. Apache needs `mod_rewrite` and permission to read the supplied `.htaccess`. Other web servers must route non-static requests to `public/index.php` and deny access to private directories. Do not use the PHP development server for public hosting.
 
-## Forum administration
+The PHP account needs write access to `config/` during setup and to `storage/` afterwards. Use owner/group permissions appropriate to your host; do not make directories world writable. Recommended PHP settings: `memory_limit=256M`, `post_max_size=16M`, `display_errors=Off`, `log_errors=On`. Uploads use JSON/base64, so the request ceiling must accommodate an encoded 8 MB file. The app enforces an 8 MB decoded limit and 100 MB per uploader.
 
-**Admin control panel → Forums & access** lets you create categories, forums and custom groups. A forum's matrix controls who can view it, start topics and reply. A granted permission adds to other group permissions. Assign additional custom groups under **Members → Manage**. The last active administrator cannot be demoted or suspended, and you cannot suspend your own account.
+The configured `base_url` must match the external HTTPS URL, including a subdirectory where applicable. It controls links, cookie security, canonical URLs and allowed request origins. When terminating TLS at a proxy, preserve the original Host; the installed base URL remains the authority. Arbitrary forwarded IP headers are not trusted. IP limits therefore see the proxy address unless deployment-specific trusted proxy support is added. PHP session files are local; multi-instance operation needs shared sessions and storage and has not been validated.
 
-Moderators can hide and restore content, move topics, pin/lock discussions and manage reports and warnings. Warning points are records; they do not automatically suspend anyone. Account suspensions are an administrator action. Hidden content stays in the database and can be restored. Changes to roles or suspensions invalidate existing logins.
+## Email and scheduled tasks
 
-## Suite applications
+Set environment variables in your hosting control panel, PHP-FPM pool or container. A plain `.env` file is not automatically loaded by PHP. Compose reads its `.env` and forwards configured variables.
 
-- Create a club from **Clubs**. Closed clubs accept membership requests; a leader approves them. Private clubs are hidden; leaders can directly add members. The initial membership picker shows 24 people; the API accepts any valid user ID. This limitation should be removed before a large launch.
-- Create events with local dates/times. The server stores UTC timestamps; each browser displays its local time. RSVP with Going/Maybe and download an iCalendar file.
-- Use **Discover** or the left menu to create articles, blogs, images, downloads, pages and courses. Staff control articles, pages and courses; members can publish blogs, gallery items and downloads.
-- Gallery posts require a real image upload. Downloads require a file and have a version label and release notes. Old binary releases are not retained as version history.
-- Page blocks support heading/text/callout with arrow-button reordering. Courses support text lessons and completion tracking. Avoid changing lesson order after enrolment in this alpha.
-- Use profiles or **Messenger** to start private conversations. The compose menu lists the first 24 members; a profile's Message button also selects a member outside that first page.
-
-## Production environment
-
-Set these in your process supervisor/container, or in a private `.env` passed explicitly to Node:
-
-| Variable | Purpose |
+| Variable | Meaning |
 | --- | --- |
-| `HOST` | Bind address; default `127.0.0.1`, container/dev `0.0.0.0` |
-| `PORT` | HTTP port; default `3000` |
-| `DATA_DIR` | Private persistent data directory; default `./data` |
-| `PUBLIC_URL` | Exact HTTPS external origin, no trailing slash |
-| `NODE_ENV` | Set to `production` to require safe production configuration |
-| `SETUP_TOKEN` | Private installation secret, minimum 24 characters; retain as process configuration |
+| `SMTP_HOST` | SMTP server; unset means no external delivery |
+| `SMTP_PORT` | Usually 587 for STARTTLS or 465 for TLS |
+| `SMTP_ENCRYPTION` | `starttls` or `tls` |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | Provider credentials |
+| `MAIL_FROM` | Sender email permitted by the provider |
+| `INSTALL_TOKEN` | Optional private installer key; otherwise `config/install.key` is generated |
 
-Generate an installation secret locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Keep it out of Git and use it once in the setup form. Install immediately after starting the public server, using HTTPS. Do not expose an unfinished development installer to the internet.
+Run the CLI task every five minutes under the same environment as PHP:
 
-Terminate HTTPS at a reverse proxy, preserve the original Origin and forward to the single local server. For `/api/events/stream`, disable proxy buffering and allow persistent connections. This application deliberately does not trust `X-Forwarded-For`; rate limiting uses the immediate peer address. A shared reverse proxy therefore shares the IP-based login/read limits. Configure a trusted-proxy model and distributed limiter before serving a large community.
+```cron
+*/5 * * * * /usr/bin/php /path/to/concourse-community/bin/cron.php >> /private/path/concourse-cron.log 2>&1
+```
 
-Run under an unprivileged account. Restrict access to data and backups, mount persistent storage, and monitor disk usage. Do not serve the data directory statically. Restrict request bodies at the proxy to the application’s limits. The Dockerfile uses an unprivileged Node user and requires a writable `/app/data` mount. The image definition is supplied but has not been built/tested here.
+It queues due daily/weekly activity digests, flushes queued email and removes expired rate-limit/token records. Overlapping invocations are locked. Delivery is attempted up to five times; after fixing a provider error, `php bin/cron.php --retry-failed` resets unsent attempts. The admin overview shows queued mail, but there is no full mail management UI. Protect mail queue access: recovery and verification links are private credentials. Verify real delivery, sender configuration and recovery in a staging installation before requiring verified email. SMTP delivery has not been tested against a live provider in this release.
 
-## Back up and restore
+In-app notifications poll while the page is open. Browser notifications require permission and an open page; service-worker background push is not implemented.
 
-`npm run backup` writes a consistent SQLite backup into `backups/`. Uploaded files are inside the database, so there is no second attachment directory to copy. Backups contain private member data, sessions, messages and password hashes. Encrypt them and keep them away from the web root and repository.
+## Backup and recovery
 
-For restoration, stop the application, preserve the current database and its WAL/SHM companions as a recovery set, put the backup at `DATA_DIR/community.db`, and ensure stale WAL/SHM files are not left beside the restored file. Restart and test login, a discussion and a download. Exercise this procedure in a separate installation first. Automatic restoration and backup retention are future work.
+Back up all three parts together:
 
-## Release and security status
+1. The database, using a consistent database-native backup or the CLI export below.
+2. `config/local.php`, including its original `app_key` (needed to decrypt authenticator secrets).
+3. `storage/uploads/`, containing the private uploaded binaries.
 
-This is an alpha for evaluation, with tested forum access boundaries but no independent security audit or load certification. Before a public launch, add password recovery/email verification, signup abuse controls, data retention/export/deletion, comprehensive moderation for all content modules, logging/alerts and deployment-specific security tests. You can close registration from admin settings while evaluating.
+```sh
+php bin/export.php /private/backups/community.json
+```
 
-No payment processing is wired up. There are no live API keys or third-party credentials in the repository. Do not add secrets to Git when integrating external services.
+The export contains every application table, including password hashes, private messages, tokens and queued mail. Encrypt it, restrict permissions and keep it outside the web root and repository. The CLI uses a database transaction; pause writes while creating a coordinated database/config/upload backup. For SQLite, use SQLite's backup API/CLI or stop writes and copy a consistent database set; do not copy a live database file alone while WAL writes are active.
+
+The matching-format importer only targets a fresh installation with one owner and no real discussions:
+
+```sh
+php bin/import.php /private/backups/community.json --replace-empty
+```
+
+It replaces fresh seed records and requires an exact Concourse PHP schema version match. Restore the original `app_key` and upload files, and update database credentials/base URL for the destination. Do not overwrite an established community. Test recovery on a separate private deployment, including login, MFA, private files and a download. The importer is not an Invision or Node-alpha converter and has no cross-version upgrade engine.
+
+## Maintenance and updates
+
+Close registration and restrict traffic during maintenance. Back up before replacing code. Version 0.2 is the first PHP schema; existing Node installations require an explicit converter, which is not included. Do not point the new installer at old tables or reuse an existing prefix. Future schema changes must ship versioned upgrade tooling; replacing code alone does not migrate a schema.
+
+Monitor PHP/server error logs, storage and database size, queue backlog and cron failures. Automatic retention, comprehensive metrics, large-community load testing and external storage adapters remain future work. Docker configuration is provided; it has not been built in the local validation environment.

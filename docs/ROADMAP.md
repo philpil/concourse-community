@@ -1,63 +1,28 @@
-# Parity backlog
+# Remaining work toward broader parity
 
-The initial alpha builds a real persistence-backed community, but a platform with the breadth and maturity of Invision Community requires a sustained development programme. This is the implementation order, with acceptance outcomes. None of these checkboxes implies work already completed.
+Version 0.2 replaces the Node alpha with a PHP application and adds an installer, admin delegation, recovery/MFA, forum lifecycle tools and richer suite modules. See [FEATURE_MATRIX.md](FEATURE_MATRIX.md) for the exact working scope. This is not a claim that every Invision feature is now finished.
 
-## 0.2 — complete the core forum product
+## Release hardening
 
-- [ ] Full rich-text editor with server-side sanitisation, safe paste and accessible toolbar.
-- [ ] Nested forums, rules, prefixes, sort options and user-facing topic-title editing.
-- [ ] Split/merge topics, move individual posts, bulk moderation, soft-delete/recycle bin.
-- [ ] Report, edit and moderate club-feed posts and content comments consistently.
-- [ ] Member search and pagination in recipient, warning and club-member pickers.
-- [ ] Poll closing dates/multiple questions and multiword-username mention picker.
-- [ ] Stable course lesson IDs and progress migration when courses are revised.
-- [ ] Route-level browser tests on desktop/mobile; API schema tests and accessibility audit.
+- Test shared-host Apache and Docker deployments, SMTP delivery and a complete backup/restore drill.
+- Add versioned schema upgrades, installer interruption recovery and a Node-alpha converter.
+- Audit accessibility, rich editor keyboard behaviour, mobile workflows and all permission boundaries independently.
+- Add upload scanning/quarantine, configurable retention, session/device management, and consistent cross-app staff delegation.
+- Measure load, index cross-application search and replace broad record scans; establish shared sessions/storage for multiple servers.
 
-Acceptance: every public contribution can be reported and moderated, no picker truncates a large member directory, and editing course structure never silently reassigns progress.
+## Suite completion
 
-## 0.3 — launch readiness
+- Full blog containers/editorial workflow, gallery video/thumbnails/metadata, download categories and approvals.
+- Full club applications and per-club permissions; recurring occurrence editing and richer calendar imports.
+- Complete Pages layout/template tooling and structured database record/schema editing.
+- Enrolment/prerequisites, assessment revision and certificate revocation for courses.
+- Configurable reputation/achievement policies, translations/RTL, theme packages and richer analytics.
 
-- [ ] Verified-email registration, secure expiring reset tokens and account recovery.
-- [ ] MFA, user blocking/ignores, session management and account export/deletion.
-- [ ] Signup abuse protection, per-action flood controls, configurable content filters.
-- [ ] Email delivery adapter, notification preferences, retry queue and unsubscribe controls.
-- [ ] Upload scanning/quarantine, thumbnails, retention and quota administration.
-- [ ] Trusted-proxy configuration, structured logs, health metrics and backup/restore tests.
-- [ ] Dependency-free prototype review followed by an independent security assessment.
+## Business and integrations
 
-Acceptance: real users can safely recover accounts, control notifications and personal data, and administrators can recover an installation from a verified backup.
+- Provider-backed products/checkout/subscriptions, signed idempotent webhooks, invoices/refunds/tax, renewal handling and audited entitlement assignment.
+- OAuth/OIDC/SAML account linking, versioned scoped integration API and signed outbound webhook retries.
+- Legally obtained Invision export mapping with resumability, file reconciliation and URL redirects.
+- Service-worker push, live chat/topics/webinars, presence and replay.
 
-## 0.4 — richer community applications
-
-- [ ] Full club applications (forums, albums, calendars and files), ownership transfer and invite acceptance.
-- [ ] Gallery albums, batch uploads, video and image metadata handling.
-- [ ] Download release history, reviews, categories and approval workflows.
-- [ ] Blog containers and editorial publishing, categories, scheduling and revisions.
-- [ ] Page canvas with accessible drag/drop layout, data feeds and structured databases.
-- [ ] Recurring events, calendar feeds, attendee lists and event permissions.
-- [ ] Course sections, graded quizzes, certificates and gated access.
-
-Acceptance: each suite application has an explicit content lifecycle, permissions, moderation, search and meaningful regression tests.
-
-## 0.5 — business and integrations
-
-- [ ] Provider-backed checkout/subscriptions with signed, idempotent webhooks.
-- [ ] Product catalogue, invoices, refunds, tax rules, renewal/failed-payment handling.
-- [ ] Subscription group assignment/revocation with complete audit and reconciliation.
-- [ ] OAuth/OIDC and SAML adapters with account-linking tests.
-- [ ] Versioned public API, scoped token management, signed webhooks and retry delivery.
-- [ ] Legally obtained export importers with resumable migrations and redirect maps.
-
-Acceptance: no purchase grants access from a client-side success screen, duplicate webhooks do not duplicate orders, and expired subscriptions revoke access reliably.
-
-## 1.0 — parity, scale and release quality
-
-- [ ] Feature-by-feature acceptance review against a specifically chosen Invision version/plan.
-- [ ] Group promotion, ranks, achievements, expert programme and delegated moderation.
-- [ ] Advanced analytics, indexed cross-app discovery and related content.
-- [ ] Live topics/webinar Q&A, presence and replay/conversion lifecycle.
-- [ ] Theme packages, translations, RTL, comprehensive keyboard/screen-reader QA.
-- [ ] PostgreSQL/object storage adapters, shared limiter/notifications and load testing.
-- [ ] Upgrade/migration tooling, documented supported environments and release process.
-
-Acceptance: every claimed parity feature has a tested workflow, documented limits and operational support. No blanket parity claim should be made before this review.
+Each item needs a complete tested lifecycle before being described as supported. Payments require verified server callbacks and reconciliation; an interface or configured secret alone is insufficient. A parity milestone must choose a particular Invision version/plan and compare each acceptance workflow against it.

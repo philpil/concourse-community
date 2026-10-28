@@ -11,7 +11,7 @@ final class Installer
     {
         return [
             ['name'=>'PHP 8.3 or later','ok'=>PHP_VERSION_ID>=80300,'value'=>PHP_VERSION],
-            ['name'=>'PDO database access','ok'=>extension_loaded('pdo'),'value'=>implode(', ', \PDO::getAvailableDrivers())],
+            ['name'=>'PDO database access','ok'=>extension_loaded('pdo'),'value'=>class_exists(\PDO::class)?implode(', ', \PDO::getAvailableDrivers()):'PDO is not enabled'],
             ['name'=>'Multibyte text','ok'=>extension_loaded('mbstring'),'value'=>'mbstring'],
             ['name'=>'File type detection','ok'=>extension_loaded('fileinfo'),'value'=>'fileinfo'],
             ['name'=>'Secret encryption','ok'=>extension_loaded('openssl'),'value'=>'OpenSSL'],

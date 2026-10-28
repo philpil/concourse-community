@@ -1,9 +1,16 @@
 # Working on Concourse
 
-Use Node 24.14+ and keep `npm run check` and `npm test` passing. New domain work should include meaningful HTTP-level tests for both successful workflows and denied access. Do not assert only UI visibility as a permissions test.
+Use PHP 8.3+ with PDO SQLite and/or MySQL, mbstring, fileinfo and OpenSSL. The HTTP test harness uses Python 3's standard library. JavaScript syntax checks use Node in development only.
 
-Keep server code in the domain modules described in `docs/ARCHITECTURE.md`. Use parameterised statements, `text`/`integer` validation, `HttpError` or `demand`, shared access checks and a transaction for related writes. All member-visible dynamic text must pass through the UI escaping/Markdown utilities.
+```sh
+php bin/check.php
+python3 tests/http_test.py
+```
 
-Add numbered migrations for schema changes; never silently recreate an installed database. Update the feature matrix and API guide with any changed behaviour. Keep paid/external integrations explicitly disabled until credentials, verified server callbacks and failure handling are implemented.
+CI runs PHP 8.3 and 8.4, testing the actual HTTP application on SQLite and MariaDB 11. `TEST_DATABASE_DRIVER=mysql` and `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_NAME`, `TEST_DB_USER`, `TEST_DB_PASSWORD` select a dedicated disposable MySQL/MariaDB test database. Tests create their own `qa_` schema and remove it afterwards: never point the test harness at live forum data. Override `PHP_BINARY` / `PHP_INI` for a non-default runtime.
 
-All code, assets and samples must be original or properly licensed. Do not copy Invision code, themes, branding, content, database exports or proprietary implementation details. Public documentation may inform behaviour requirements with attribution in the feature matrix.
+Keep domain logic in `app/Domain/` and reuse `Access`, validated `Input`, `HttpError`, PDO parameters and transactions. Authorise resource reads/files as well as writes; hiding a control is not a permission check. Add meaningful HTTP tests for changed workflows and denied access. Escape dynamic text in both SSR and browser renderers.
+
+Do not recreate installed databases or silently change the schema. Future changes must ship explicit versioned upgrades and recovery instructions. Update the API/feature documentation when behaviour changes. Keep external integrations disabled until complete, including callbacks and failure/retry handling.
+
+All source, assets and samples must be original or properly licensed. Do not copy Invision source, themes, branding, content or proprietary implementation details. Public feature descriptions may inform requirements with attribution.
