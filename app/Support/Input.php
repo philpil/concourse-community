@@ -7,6 +7,7 @@ final class Input
     public static function text(mixed $value, string $label, int $max = 200, int $min = 1): string
     {
         HttpError::check(is_string($value), 400, "$label is required.");
+        HttpError::check(!preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f]/u',$value),400,"$label contains unsupported control characters.");
         $value = trim($value);
         HttpError::check(mb_strlen($value) >= $min && mb_strlen($value) <= $max, 400, "$label must contain {$min}–{$max} characters.");
         return $value;
@@ -37,7 +38,7 @@ final class Input
     }
     public static function password(mixed $value): string
     {
-        HttpError::check(is_string($value) && strlen($value) >= 12 && strlen($value) <= 72, 400, 'Use a password of 12–72 bytes.');
+        HttpError::check(is_string($value) && strlen($value) >= 12 && strlen($value) <= 72 && !str_contains($value,"\0"), 400, 'Use a password of 12–72 bytes.');
         return $value;
     }
     public static function color(mixed $value): string
@@ -61,7 +62,7 @@ final class Input
     public static function token(): string { return bin2hex(random_bytes(32)); }
     public static function date(mixed $value, string $label = 'date'): string
     {
-        HttpError::check(is_string($value) && strtotime($value) !== false, 400, "Invalid $label.");
+        HttpError::check(is_string($value) && strlen($value)<=80 && strtotime($value) !== false, 400, "Invalid $label.");
         return gmdate('Y-m-d\TH:i:s\Z', strtotime($value));
     }
     public static function safeUrl(mixed $value, bool $empty = false): string
@@ -69,7 +70,7 @@ final class Input
         $url = self::text($value ?? '', 'URL', 2048, $empty ? 0 : 1);
         if ($empty && $url === '') return '';
         $parts = parse_url($url);
-        HttpError::check(is_array($parts) && in_array($parts['scheme'] ?? '', ['http', 'https'], true) && isset($parts['host']) && !isset($parts['user'], $parts['pass']), 400, 'Use a complete http:// or https:// URL.');
+        HttpError::check(is_array($parts) && in_array($parts['scheme'] ?? '', ['http', 'https'], true) && isset($parts['host']) && !isset($parts['user']) && !isset($parts['pass']) && !preg_match('/[\x00-\x20\x7f]/',$url), 400, 'Use a complete http:// or https:// URL.');
         return $url;
     }
 }

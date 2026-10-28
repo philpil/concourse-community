@@ -1,4 +1,4 @@
-import {locale,t} from './i18n.js';
+import {locale,t as tr} from './i18n.js';
 /** Escape all untrusted text before constructing markup. Raw member HTML is never supported. */
 export const h = value => String(value ?? '').replace(/[&<>"']/g,c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 const paths = {
@@ -34,7 +34,7 @@ export const initials = name => String(name || '?').split(/[ _-]/).filter(Boolea
 export const avatar = (u,size = '') => `<span class="avatar ${size}" style="--avatar:${/^#[a-f0-9]{6}$/i.test(u?.color) ? u.color : '#147f8c'}" aria-hidden="true">${Number.isInteger(Number(u?.avatar_id))&&Number(u?.avatar_id)>0?`<img src="${typeof document!=='undefined'?(document.querySelector('meta[name="base-path"]')?.content||''):''}/api/assets/${Number(u.avatar_id)}" alt="">`:h(initials(u?.username))}</span>`;
 export function relative(date) {
   const elapsed=Math.max(0,Date.now()-new Date(date).getTime());
-  if(elapsed<60000)return t('Just now');
+  if(elapsed<60000)return tr('Just now');
   const [amount,unit]=elapsed<3600000?[Math.floor(elapsed/60000),'minute']:elapsed<86400000?[Math.floor(elapsed/3600000),'hour']:elapsed<604800000?[Math.floor(elapsed/86400000),'day']:[Math.floor(elapsed/604800000),'week'];
   try{return new Intl.RelativeTimeFormat(locale(),{numeric:'auto'}).format(-amount,unit);}catch{return new Intl.RelativeTimeFormat('en').format(-amount,unit);}
 }

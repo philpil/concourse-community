@@ -11,11 +11,12 @@ final class Access
     public function __construct(private readonly Database $db, public readonly ?array $user)
     {
         $groups = $user ? [2] : [1];
-        if ($this->staff()) $groups[] = 3;
+        if($this->admin('forums')||($user['role']??'')==='moderator'&&!$db->one('SELECT user_id FROM {moderator_scopes} WHERE user_id=?',[$user['id']]))$groups[]=3;
         if ($user) foreach ($db->all('SELECT group_id FROM {user_groups} WHERE user_id=?', [$user['id']]) as $row) $groups[] = (int)$row['group_id'];
         $this->permissions = $db->all('SELECT forum_id,MAX(can_view) AS can_view,MAX(can_create) AS can_create,MAX(can_reply) AS can_reply FROM {forum_permissions} WHERE group_id IN (' . $db->listMarks($groups) . ') GROUP BY forum_id', $groups);
     }
-    public function staff(): bool { return $this->user && in_array($this->user['role'], ['admin', 'moderator'], true); }
+    public function forumStaff(): bool { return ($this->user['role']??'')==='moderator'||$this->admin('forums'); }
+    public function staff(): bool { return $this->admin('content')||($this->user['role']??'')==='moderator'&&!$this->db->one('SELECT user_id FROM {moderator_scopes} WHERE user_id=?',[$this->user['id']]); }
     public function admin(string $section = ''): bool
     {
         if (($this->user['role'] ?? '') !== 'admin') return false;
@@ -23,11 +24,11 @@ final class Access
     }
     public function can(int $id, string $action = 'view', array $visited = []): bool
     {
-        if (($this->user['role'] ?? '') === 'admin') return true;
         if (isset($visited[$id])) return false;
         $visited[$id] = true;
         $forum = $this->db->one('SELECT parent_id FROM {forums} WHERE id=?', [$id]);
         if (!$forum) return false;
+        if ($this->admin('forums')) return true;
         if ($forum['parent_id'] && !$this->can((int)$forum['parent_id'], 'view', $visited)) return false;
         foreach ($this->permissions as $permission) if ((int)$permission['forum_id'] === $id) return (bool)$permission['can_view'] && (bool)$permission['can_' . ($action === 'create_topic' ? 'create' : $action)];
         return false;
@@ -38,7 +39,7 @@ final class Access
     }
     public function moderate(int $forum, string $capability = 'hide'): bool
     {
-        if (($this->user['role'] ?? '') === 'admin') return true;
+        if ($this->admin('forums')) return $this->can($forum);
         if (($this->user['role'] ?? '') !== 'moderator' || !$this->can($forum)) return false;
         $scopes = $this->db->all('SELECT * FROM {moderator_scopes} WHERE user_id=?', [$this->user['id']]);
         if (!$scopes) return true;

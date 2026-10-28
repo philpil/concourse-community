@@ -21,8 +21,9 @@ final class App
         $this->config = $config ?? (is_file($path) ? require $path : []);
         $this->db = $this->config ? new Database($this->config['database']) : null;
         if ($session && session_status() !== PHP_SESSION_ACTIVE) {
+            session_cache_limiter('');ini_set('session.gc_maxlifetime','43200');
             ini_set('session.use_strict_mode', '1'); ini_set('session.use_only_cookies', '1');
-            session_save_path(ROOT . '/storage/sessions'); session_name('CONCOURSEID');
+            $sessionDirectory=ROOT.'/storage/sessions/'.$this->sessionNamespace();if(!is_dir($sessionDirectory))mkdir($sessionDirectory,0700,true);session_save_path($sessionDirectory);session_name('CONCOURSEID');
             session_set_cookie_params(['lifetime' => 0, 'path' => $this->basePath() ?: '/', 'secure' => str_starts_with($this->config['base_url'] ?? '', 'https://') || ($_SERVER['HTTPS'] ?? '') === 'on', 'httponly' => true, 'samesite' => 'Lax']);
             session_start();
         }
@@ -34,11 +35,15 @@ final class App
                 if ($token) { $this->user = $this->db->one('SELECT * FROM {users} WHERE id=?', [$token['user_id']]); $this->bearer = true; $this->scopes = Input::json($token['scopes']); $this->db->update('api_tokens', ['last_used_at' => Input::now()], 'id=?', [$token['id']]); }
             } elseif (isset($_SESSION['user_id'])) {
                 $candidate = $this->db->one('SELECT * FROM {users} WHERE id=?', [$_SESSION['user_id']]);
-                if ($candidate && (int)$candidate['auth_epoch'] === (int)($_SESSION['auth_epoch'] ?? 0)) $this->user = $candidate;
+                if ($candidate && (int)$candidate['auth_epoch'] === (int)($_SESSION['auth_epoch'] ?? 0) && time()-(int)($_SESSION['authenticated_at']??0)<=43200 && time()-(int)($_SESSION['last_seen_at']??0)<=1800) {$this->user = $candidate;$_SESSION['last_seen_at']=time();}else{unset($_SESSION['user_id'],$_SESSION['auth_epoch']);}
             }
             if ($this->user && ($this->user['banned'] || $this->user['suspended_until'] && $this->user['suspended_until'] > Input::now())) $this->user = null;
             $this->access = new Access($this->db, $this->user);
         }
+    }
+    public function sessionNamespace(): string
+    {
+        return hash('sha256',$this->config['app_key']??(getenv('CONCOURSE_CONFIG')?:ROOT.'/config/local.php'));
     }
     public function basePath(): string
     {
@@ -57,7 +62,7 @@ final class App
         }
         return $this->user;
     }
-    public function requireStaff(): void { $this->requireUser(); HttpError::check($this->access->staff(), 403, 'Staff access required.'); }
+    public function requireStaff(): void { $this->requireUser(); HttpError::check($this->access->staff()||$this->access->forumStaff(), 403, 'Staff access required.'); }
     public function needsApproval(): bool
     {
         return $this->user && ($this->user['approval_required'] || (int)$this->db->scalar('SELECT COALESCE(SUM(points),0) FROM {warnings} WHERE user_id=? AND (expires_at IS NULL OR expires_at>?)',[$this->user['id'],Input::now()])>=3);
@@ -71,9 +76,20 @@ final class App
     public function interactive(): void { HttpError::check(!$this->bearer, 403, 'Use an interactive account session for this operation.'); }
     public function signIn(array $user): array
     {
-        session_regenerate_id(true); $_SESSION = ['user_id' => (int)$user['id'], 'auth_epoch' => (int)$user['auth_epoch'], 'csrf' => Input::token()];
+        session_regenerate_id(true); $_SESSION = ['user_id' => (int)$user['id'], 'auth_epoch' => (int)$user['auth_epoch'], 'csrf' => Input::token(), 'authenticated_at'=>time(), 'last_seen_at'=>time()];
         $this->user = $user; $this->access = new Access($this->db, $user);
         return ['user' => self::publicUser($user), 'csrf' => $_SESSION['csrf']];
+    }
+    public function revokeCredentials(int $id): void
+    {
+        $this->db->run('UPDATE {users} SET auth_epoch=auth_epoch+1 WHERE id=?',[$id]);
+        $this->db->run('DELETE FROM {api_tokens} WHERE user_id=?',[$id]);
+        $this->db->run('UPDATE {auth_tokens} SET used_at=? WHERE user_id=? AND used_at IS NULL',[Input::now(),$id]);
+    }
+    public function consumeChallenge(string $key,int $expires): bool
+    {
+        try{$this->db->insert('rate_limits',['bucket'=>hash('sha256',$key),'hits'=>1,'expires_at'=>$expires]);return true;}
+        catch(\PDOException $error){if(in_array((string)$error->getCode(),['23000','23505'],true))return false;throw $error;}
     }
     public static function publicUser(array $user): array
     {

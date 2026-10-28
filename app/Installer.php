@@ -10,7 +10,7 @@ final class Installer
     public static function requirements(): array
     {
         return [
-            ['name'=>'PHP 8.3 or later','ok'=>PHP_VERSION_ID>=80300,'value'=>PHP_VERSION],
+            ['name'=>'Patched PHP 8.3.36+, 8.4.27+ or 8.5.12+','ok'=>\Concourse\Support\Runtime::supported(),'value'=>PHP_VERSION],
             ['name'=>'PDO database access','ok'=>extension_loaded('pdo'),'value'=>class_exists(\PDO::class)?implode(', ', \PDO::getAvailableDrivers()):'PDO is not enabled'],
             ['name'=>'Multibyte text','ok'=>extension_loaded('mbstring'),'value'=>'mbstring'],
             ['name'=>'File type detection','ok'=>extension_loaded('fileinfo'),'value'=>'fileinfo'],

@@ -28,12 +28,13 @@ final class Totp
         $number = unpack('N', substr($hash, $offset, 4))[1] & 0x7fffffff;
         return str_pad((string)($number % 1000000), 6, '0', STR_PAD_LEFT);
     }
-    public static function verify(string $secret, mixed $code, ?int $time = null): bool
+    public static function counter(string $secret,mixed $code,?int $time=null): ?int
     {
-        if (!is_string($code) || preg_match('/^\d{6}$/D', $code) !== 1) return false;
-        foreach ([-30, 0, 30] as $offset) if (hash_equals(self::code($secret, ($time ?? time()) + $offset), $code)) return true;
-        return false;
+        if(!is_string($code)||preg_match('/^\d{6}$/D',$code)!==1)return null;
+        foreach([0,-30,30]as$offset)if(hash_equals(self::code($secret,($time??time())+$offset),$code))return intdiv(($time??time())+$offset,30);
+        return null;
     }
+    public static function verify(string $secret,mixed $code,?int $time=null): bool { return self::counter($secret,$code,$time)!==null; }
     public static function encrypt(string $secret, string $key): string
     {
         $iv = random_bytes(12); $tag = '';

@@ -32,11 +32,15 @@ final class Assets
         $mime=(new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
         if(str_ends_with(mb_strtolower($name),'.txt')&&!str_contains($bytes,"\0")&&in_array($mime,['text/plain','application/octet-stream'],true))$mime='text/plain';
         E::check(in_array($mime,['image/png','image/jpeg','image/gif','image/webp','application/pdf','application/zip','text/plain'],true),400,'Supported files: PNG, JPG, GIF, WebP, PDF, ZIP and TXT.');
+        $extensions=['image/png'=>['png'],'image/jpeg'=>['jpg','jpeg'],'image/gif'=>['gif'],'image/webp'=>['webp'],'application/pdf'=>['pdf'],'application/zip'=>['zip'],'text/plain'=>['txt']];E::check(in_array(strtolower(pathinfo($name,PATHINFO_EXTENSION)),$extensions[$mime],true),400,'The filename extension must match the validated file type.');
         if(str_starts_with($mime,'image/')){$size=@getimagesizefromstring($bytes);E::check($size!==false&&$size[0]*$size[1]<=40000000,400,'Images must be valid and no larger than 40 megapixels.');}
-        $used=(int)$a->db->scalar('SELECT COALESCE(SUM(size),0) FROM {assets} WHERE owner_id=?',[$a->user['id']]);E::check($used+strlen($bytes)<=100*1024*1024,403,'Your 100 MB upload allowance is full.');
         $storage=bin2hex(random_bytes(24)).'.bin';$path=ROOT.'/storage/uploads/'.$storage;
-        E::check(file_put_contents($path,$bytes,LOCK_EX)!==false,500,'The file could not be stored.');
-        try{$id=$a->db->insert('assets',['owner_id'=>$a->user['id'],'name'=>$name,'mime'=>$mime,'storage_name'=>$storage,'sha256'=>hash('sha256',$bytes),'size'=>strlen($bytes)]);}catch(\Throwable $error){unlink($path);throw $error;}
+        try{$id=$a->db->transaction(function()use($a,$bytes,$path,$name,$mime,$storage):int{
+            $a->db->run('UPDATE {users} SET auth_epoch=auth_epoch WHERE id=?',[$a->user['id']]);
+            $used=(int)$a->db->scalar('SELECT COALESCE(SUM(size),0) FROM {assets} WHERE owner_id=?',[$a->user['id']]);E::check($used+strlen($bytes)<=100*1024*1024,403,'Your 100 MB upload allowance is full.');
+            E::check(file_put_contents($path,$bytes,LOCK_EX)!==false,500,'The file could not be stored.');
+            return $a->db->insert('assets',['owner_id'=>$a->user['id'],'name'=>$name,'mime'=>$mime,'storage_name'=>$storage,'sha256'=>hash('sha256',$bytes),'size'=>strlen($bytes)]);
+        });}catch(\Throwable $error){if(is_file($path))unlink($path);throw $error;}
         return ['id'=>$id,'name'=>$name,'mime'=>$mime,'size'=>strlen($bytes)];
     }
     public function attach(string $type,int $id,mixed $ids):void

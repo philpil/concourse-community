@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import socket
 import struct
+import signal
 import subprocess
 import tempfile
 import time
@@ -49,7 +50,7 @@ class ForumTests(unittest.TestCase):
         with socket.socket() as sock:sock.bind(('127.0.0.1',0));cls.port=sock.getsockname()[1]
         cls.base=f'http://127.0.0.1:{cls.port}'
         cls.log=open(Path(cls.temp.name)/'server.log','w+')
-        cls.server=subprocess.Popen([*PHP_ARGS,'-S',f'127.0.0.1:{cls.port}','-t','public','public/router.php'],cwd=ROOT,env=cls.env,stdout=cls.log,stderr=cls.log)
+        cls.server=subprocess.Popen([*PHP_ARGS,'-S',f'127.0.0.1:{cls.port}','-t','public','public/router.php'],cwd=ROOT,env=cls.env,stdout=cls.log,stderr=cls.log,start_new_session=True)
         cls.owner=Client(cls.base)
         for _ in range(100):
             try:status,session,_=cls.owner.request('/api/session');break
@@ -73,7 +74,8 @@ class ForumTests(unittest.TestCase):
         cls.guest.get('/api/session')
     @classmethod
     def tearDownClass(cls):
-        cls.server.terminate()
+        if os.name=='posix':os.killpg(cls.server.pid,signal.SIGTERM)
+        else:cls.server.terminate()
         try:cls.server.wait(timeout=5)
         except subprocess.TimeoutExpired:cls.server.kill()
         cls.log.close();cls.temp.cleanup()
@@ -308,16 +310,17 @@ class ForumTests(unittest.TestCase):
         self.assertEqual(self.guest.post('/api/auth/reset',{'token':token,'password':'another-test-password'})[0],400)
     def test_81_two_factor_setup_login_and_recovery(self):
         setup=self.bob.post('/api/me/mfa/setup',{'password':PASSWORD});self.assertEqual(setup[0],200,setup[1]);secret=setup[1]['secret']
-        def otp():
-            key=base64.b32decode(secret);digest=hmac.new(key,struct.pack('>Q',int(time.time())//30),hashlib.sha1).digest();offset=digest[-1]&15
+        def otp(offset=0):
+            key=base64.b32decode(secret);digest=hmac.new(key,struct.pack('>Q',int(time.time()+offset)//30),hashlib.sha1).digest();offset=digest[-1]&15
             return str((struct.unpack('>I',digest[offset:offset+4])[0]&0x7fffffff)%1000000).zfill(6)
         enabled=self.bob.post('/api/me/mfa/enable',{'code':otp()});self.assertEqual(enabled[0],200,enabled[1]);codes=enabled[1]['recovery_codes']
         other=Client(self.base);other.get('/api/session')
         self.assertEqual(other.post('/api/auth/login',{'identity':'Bob','password':PASSWORD})[0],403)
         self.assertEqual(other.post('/api/auth/login',{'identity':'Bob','password':PASSWORD,'code':codes[0]})[0],200)
         another=Client(self.base);another.get('/api/session');self.assertEqual(another.post('/api/auth/login',{'identity':'Bob','password':PASSWORD,'code':codes[0]})[0],403)
-        self.assertEqual(other.post('/api/me/mfa/disable',{'password':PASSWORD,'code':otp()})[0],200)
+        self.assertEqual(other.post('/api/me/mfa/disable',{'password':PASSWORD,'code':otp(30)})[0],200)
     def test_90_suspension_revokes_sessions_and_ignores_block_messages(self):
+        self.bob.get('/api/session');self.assertEqual(self.bob.post('/api/auth/login',{'identity':'Bob','password':PASSWORD})[0],200)
         self.alice.post('/api/me/ignore',{'user_id':self.bob_id})
         self.assertEqual(self.bob.post('/api/messages',{'recipients':[self.alice_id],'title':'Blocked message','body':'Should be blocked.'})[0],403)
         result=self.owner.request(f'/api/admin/users/{self.bob_id}','PATCH',{'banned':True});self.assertEqual(result[0],200,result[1]);self.assertEqual(self.bob.request('/api/me')[0],401)

@@ -7,6 +7,7 @@ spl_autoload_register(static function (string $class): void {
     $file = ROOT . '/app/' . str_replace('\\', '/', substr($class, 10)) . '.php';
     if (is_file($file)) require $file;
 });
+\Concourse\Support\Runtime::enforce();
 date_default_timezone_set('UTC');
 umask(0077);
 ini_set('display_errors', '0');

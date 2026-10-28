@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        php: ['8.3', '8.4']
+        php: ['8.3', '8.4', '8.5']
     services:
       mariadb:
         image: mariadb:11
@@ -22,20 +22,28 @@ jobs:
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
         with:
           php-version: ${{ matrix.php }}
           extensions: pdo_mysql, pdo_sqlite, mbstring, fileinfo, openssl, dom
           coverage: none
+      - name: Patched PHP runtime and cryptography checks
+        run: php tests/php/support_test.php
       - name: PHP syntax
         run: php bin/check.php
       - name: Browser JavaScript syntax
         run: for f in public/*.js; do node --input-type=module --check < "$f"; done
       - name: Translation safety and language packs
         run: node tests/i18n.mjs
+      - name: Malicious Markdown and local TLS SMTP tests
+        run: |
+          python3 tests/render_security.py
+          python3 tests/smtp_test.py
       - name: SQLite HTTP acceptance tests
-        run: python3 tests/http_test.py
+        run: |
+          python3 tests/http_test.py
+          python3 tests/security_test.py
       - name: MariaDB HTTP acceptance tests
         env:
           TEST_DATABASE_DRIVER: mysql
@@ -44,4 +52,30 @@ jobs:
           TEST_DB_NAME: concourse_test
           TEST_DB_USER: concourse
           TEST_DB_PASSWORD: test-database-password
-        run: python3 tests/http_test.py
+        run: |
+          python3 tests/http_test.py
+          python3 tests/security_test.py
+
+  apache-and-scanners:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build patched PHP Apache image
+        run: docker build --pull -t concourse-security:test .
+      - name: Apache hosting security tests
+        run: python3 tests/apache_test.py
+      - name: Install pinned security scanners
+        run: |
+          python3 -m pip install semgrep==1.182.0
+          curl -fsSLO https://github.com/aquasecurity/trivy/releases/download/v0.76.1/trivy_0.76.1_Linux-64bit.tar.gz
+          curl -fsSLO https://github.com/aquasecurity/trivy/releases/download/v0.76.1/trivy_0.76.1_checksums.txt
+          awk '$2 == "trivy_0.76.1_Linux-64bit.tar.gz"' trivy_0.76.1_checksums.txt | sha256sum -c -
+          tar -xzf trivy_0.76.1_Linux-64bit.tar.gz trivy
+      - name: PHP static security analysis
+        env:
+          SEMGREP_SEND_METRICS: 'off'
+        run: semgrep scan --config p/php --metrics=off --disable-version-check --error app public bin
+      - name: Container vulnerability scan
+        run: |
+          ./trivy image --scanners vuln --format json --output /tmp/concourse-container-scan.json concourse-security:test
+          ./trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 concourse-security:test
