@@ -1,0 +1,31 @@
+:root {
+  color-scheme:light;
+  --accent:#137f8d;
+  --nav:#183d43;
+  --text:#283d47;
+  --muted:#7c8b94;
+  --canvas:#f5f7f8;
+  --surface:#fff;
+  --subtle:#fafbfc;
+  --line:#e7ecee;
+  --soft:#f0f4f5;
+  --tint:#eaf4f1;
+  --hero:#edf5f1;
+  --hero-line:#dcebe4;
+  --danger:#b74646;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --text:#dbe6ea;
+  --muted:#8c9fa8;
+  --canvas:#142126;
+  --surface:#1c2c32;
+  --subtle:#1a282e;
+  --line:#2b3d45;
+  --soft:#24373e;
+  --tint:#1e3c39;
+  --hero:#203b36;
+  --hero-line:#2c4a41;
+  --nav:#102c32;
+  --danger:#eb9999;
+}
