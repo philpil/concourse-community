@@ -17,6 +17,8 @@ The preview sample can switch light/dark without changing the saved default. A m
 
 To change the logo, upload a PNG/JPEG/GIF/WebP image up to 2 MB on Branding and save. Saving a logo makes that image publicly readable so guests can see it. Clearing the logo ID and saving restores the Concourse icon. SVG and executable content are not accepted. This is a validated settings editor, not an unrestricted CSS/template uploader or Invision theme-file importer.
 
+To replace the written forum title with your image, choose **Themes → Branding → Header branding → Logo image only**, select your image file and save. **Logo and forum title** restores the combined header. The forum name remains the accessible name of the home link and browser title. If no logo is selected, the written title remains visible. Logo-only sizing adapts to narrower screens. The uploaded logo must belong to the administrator, or be the already selected logo being retained; another member's private image cannot be selected by guessing its ID.
+
 ## Language selection
 
 The footer's **Language** selector works for visitors and members. The choice is stored in that browser and a non-authentication cookie, so public PHP-rendered pages use the same language/direction. Clearing site data clears the choice.

@@ -7,13 +7,13 @@ Public reference descriptions reviewed for requirements include [platform featur
 | Area | Implemented | Remaining / limits |
 | --- | --- | --- |
 | PHP setup | PHP 8.3+, MySQL/MariaDB or SQLite, requirements, private install key, connection test, table prefix, forum name/URL, owner creation, setup lock | Hosting DB/user must already exist; no automatic host provisioning or upgrade wizard |
-| Admin panel | Dashboard, settings/branding, categories, nested forums, permissions, users/groups/roles, moderator scopes, restricted admins, audit | More granular cross-app staff delegation; invite/anonymise are API-only |
+| Admin panel | Dashboard, settings/branding, categories, nested forums, permissions, users/groups/roles, moderator scopes, restricted admins, reasoned timed/permanent account blocks, unblock history, audit | More granular cross-app staff delegation; invite/anonymise are API-only |
 | Forums | Standard/Q&A, nested sections, redirects, rules, prefixes, sorting, parent visibility, list/grid, pagination | Exact vendor display options and reusable templates |
 | Posting | Visual/Markdown editor, attachments, tags, quoting/multi-quote, title edits, revisions, server drafts, schedules | Editor is a safe subset; rich embeds and full WYSIWYG equivalence absent |
 | Polls | Multiple questions/options, multi-choice, closing dates, changed votes, totals | Full anonymous/result-visibility policy matrix |
 | Discovery | ACL-aware forum search, author/date/tag/sort filters, unread/followed/bookmarked views, saved streams | Indexed cross-app search, related content and large-community optimisation |
 | Accounts | Case-insensitive usernames, signup/login, expiring recovery/verification, TOTP/recovery codes, profile/avatar/cover/signature, ignores, export | Device/session inventory, social login, full self-service deletion/retention |
-| Reputation | Reactions, leaderboard, rank thresholds, badges, group promotion conditions | Configurable reaction sets, broad achievement engine and expert programmes |
+| Reputation | Reactions, leaderboard, post/reputation title thresholds, editable badge rules/icons/awarded titles displayed with posts, group promotion conditions | Configurable reaction sets, broad achievement engine and expert programmes |
 | Messaging | Participant-only group threads, searchable recipients, attachments, read state, leaving, ignores | More extensive inbox folders, lifecycle and retention policies |
 | Notifications | In-app polling, preferences, browser notification permission, SMTP queue/retry, daily/weekly digest | Live SMTP not externally verified; no service-worker/background push or fine-grained per-event preference matrix |
 | Moderation | Reports, approval, hide/restore, locks/pins/moves, bulk actions, split/merge, assignments, recycle bin, timed warnings/sanctions, word replacements | Automated spam scoring, configurable sanction policy engine, antivirus and comprehensive cross-app delegation |
@@ -24,7 +24,7 @@ Public reference descriptions reviewed for requirements include [platform featur
 | Downloads | Private validated files, retained releases, reviews and download counts | Paid files, external storage and complete approval/category workflows |
 | Pages | Reorderable blocks, column layouts, feeds, structured databases/fields, submitted-record approval | Full drag/drop canvas, theme/template engine and complete database editing workflow |
 | Courses | Sections, stable lesson IDs, sequential progress, group gates, server-graded quizzes and certificate codes | Formal enrolment/prerequisite policies, assessment lifecycle, certificate revocation and proctoring |
-| Appearance/languages | Four theme pages, validated palettes/fonts/layout/logo, preview/reset; Unicode language packs, RTL, selection/detection, editor/import/export and English fallback | Starter translations are partial (de/fr/es/ar), some dynamic validation text remains English; full templates and native-speaker/accessibility review remain |
+| Appearance/languages | Four theme pages, validated palettes/fonts/layout/logo, logo-only header, preview/reset; Unicode language packs, RTL, selection/detection, editor/import/export and English fallback | Starter translations are partial (de/fr/es/ar), some dynamic validation text remains English; full templates and native-speaker/accessibility review remain |
 | SEO | Public forum/topic SSR, canonical/meta tags, robots and permission-filtered sitemap | Equivalent server-rendered routes for every suite application |
 | Analytics | Basic totals, daily posts and audit log | Retention/cohorts, detailed engagement, exports and sentiment |
 | Commerce | Intentionally excluded | No payments or paid membership features planned |

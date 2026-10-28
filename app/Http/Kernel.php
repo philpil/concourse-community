@@ -16,7 +16,7 @@ final class Kernel
     public static function register(App $app):void
     {
         (new Accounts($app))->register();if(!$app->db)return;
-        foreach([Assets::class,Forums::class,Community::class,Publishing::class,Admin::class,\Concourse\Domain\Customization::class]as$class)(new $class($app))->register();
+        foreach([Assets::class,Forums::class,Community::class,Publishing::class,Admin::class,\Concourse\Domain\Customization::class,\Concourse\Domain\MemberControls::class,\Concourse\Domain\Rewards::class]as$class)(new $class($app))->register();
     }
     public static function run():void
     {

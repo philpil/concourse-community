@@ -126,7 +126,7 @@ class SecurityTests(base.ForumTests):
         for route in json.loads(result.stdout):
             permission=route['permission']
             if not permission:continue
-            path=route['pattern'][2:-3].replace(r'(\d+)','999999').replace('([a-zA-Z0-9-]+)','en').replace('([a-f0-9]{64})','a'*64)
+            path=route['pattern'][2:-3].replace(r'(\d+)','999999').replace('([a-zA-Z0-9-]+)','en').replace('([a-f0-9]{64})','a'*64).replace('(rank|badge)','badge')
             body={}if route['method']not in ['GET','HEAD']else None
             status=self.guest.request(path,route['method'],body)[0];self.assertEqual(status,401,(route,status))
             if permission=='staff'or permission.startswith('admin:'):

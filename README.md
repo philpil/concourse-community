@@ -9,6 +9,7 @@ Original, installable **PHP forum and community software**. The application runs
 - [Try the forum in your browser with GitHub Codespaces](docs/TRY_DEMO.md)
 - [Installation and setup wizard](docs/INSTALL.md)
 - [Administrator guide](docs/ADMIN_GUIDE.md)
+- [Member blocks, rewards and logo branding API](docs/MEMBER_CONTROLS_API.md)
 - [Languages and theme editor](docs/LANGUAGES_AND_THEMES.md)
 - [Member guide](docs/MEMBER_GUIDE.md)
 - [Hosting, email, backups and recovery](docs/OPERATIONS.md)
@@ -56,6 +57,7 @@ Composer is optional; there are no Composer runtime packages to download. The su
 - Stable course lesson IDs, sections, completion, sequential access, server-graded quizzes and verifiable completion certificates.
 - Scoped API tokens; search-readable topic/forum pages, canonical metadata, sitemap/robots, site branding and light/dark appearance.
 - Admin members/groups/forums/access/branding/recognition panels, installation/system information, database export/import tools, Docker configuration and PHP CI checks.
+- Reasoned 24-hour/custom/permanent member blocks, expiry and unblock history; post-based titles, configurable achievement icons and logo-only header branding.
 
 See the feature matrix for implementation depth and limitations. Payments and external login integrations are intentionally excluded. Webhook delivery, full background web push, advanced analytics and live webinars remain unfinished.
 

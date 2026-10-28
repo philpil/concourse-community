@@ -334,6 +334,6 @@ class ForumTests(unittest.TestCase):
         self.bob.get('/api/session');self.assertEqual(self.bob.post('/api/auth/login',{'identity':'Bob','password':PASSWORD})[0],200)
         self.alice.post('/api/me/ignore',{'user_id':self.bob_id})
         self.assertEqual(self.bob.post('/api/messages',{'recipients':[self.alice_id],'title':'Blocked message','body':'Should be blocked.'})[0],403)
-        result=self.owner.request(f'/api/admin/users/{self.bob_id}','PATCH',{'banned':True});self.assertEqual(result[0],200,result[1]);self.assertEqual(self.bob.request('/api/me')[0],401)
+        result=self.owner.post(f'/api/admin/users/{self.bob_id}/restriction',{'action':'permanent','reason':'Permanent account restriction regression.'});self.assertEqual(result[0],200,result[1]);self.assertEqual(self.bob.request('/api/me')[0],401)
 
 if __name__=='__main__':unittest.main(verbosity=2)

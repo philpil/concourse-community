@@ -35,8 +35,9 @@ final class Accounts
             $a->limit('login-ip:'.($_SERVER['REMOTE_ADDR']??'cli'),25,900);$a->limit('login-user:'.mb_strtolower($identity),12,900);
             $user=$db->one('SELECT * FROM {users} WHERE LOWER(username)=? OR LOWER(email)=?',[mb_strtolower($identity),mb_strtolower($identity)]);
             $valid=password_verify(is_string($b['password']??null)?$b['password']:'', $user['password_hash']??'$2y$10$WUUekDRBUpjzhsyVh9UFKejn1qGWHuQceAuLd5oLSG8mzIq2TnM2K');
-            E::check($valid&&$user&&!$user['banned']&&(!$user['suspended_until']||$user['suspended_until']<=I::now()),401,'The login details could not be verified.');
+            E::check($valid&&$user,401,'The login details could not be verified.');
             if($user['mfa_secret'])E::check($this->mfa($user,$b['code']??''),403,'A valid authenticator or recovery code is required.');
+            $restriction=$a->restriction($user);E::check($restriction===null,403,$restriction?$a->restrictionMessage($restriction):'Account blocked.');
             if(password_needs_rehash($user['password_hash'],PASSWORD_DEFAULT))$db->update('users',['password_hash'=>password_hash($b['password'],PASSWORD_DEFAULT)],'id=?',[$user['id']]);
             return $a->signIn($user);
         });

@@ -86,6 +86,19 @@ final class App
         $this->db->run('DELETE FROM {api_tokens} WHERE user_id=?',[$id]);
         $this->db->run('UPDATE {auth_tokens} SET used_at=? WHERE user_id=? AND used_at IS NULL',[Input::now(),$id]);
     }
+    public function restriction(array $user): ?array
+    {
+        if(!$user['banned']&&(!$user['suspended_until']||$user['suspended_until']<=Input::now()))return null;
+        $record=$this->db->one("SELECT action,detail FROM {audit_log} WHERE entity='user' AND entity_id=? AND action IN ('block-user','unblock-user') ORDER BY id DESC LIMIT 1",[$user['id']]);
+        $detail=$record&&$record['action']==='block-user'?Input::json($record['detail']):[];
+        if($detail&&($user['banned']?($detail['kind']??'')!=='permanent':($detail['until']??null)!==$user['suspended_until']))$detail=[];
+        if(!$detail&&!$user['banned']){$warning=$this->db->one('SELECT reason FROM {warnings} WHERE user_id=? AND (expires_at IS NULL OR expires_at>?) ORDER BY id DESC LIMIT 1',[$user['id'],Input::now()]);if($warning)$detail=['reason'=>$warning['reason']];}
+        return ['permanent'=>(bool)$user['banned'],'until'=>$user['banned']?null:$user['suspended_until'],'reason'=>$detail['reason']??'Please contact the forum administrators.'];
+    }
+    public function restrictionMessage(array $restriction): string
+    {
+        return ($restriction['permanent']?'Your account has been permanently blocked.':'Your account is blocked until '.$restriction['until'].' (UTC).').' Reason: '.$restriction['reason'];
+    }
     public function consumeChallenge(string $key,int $expires): bool
     {
         try{$this->db->insert('rate_limits',['bucket'=>hash('sha256',$key),'hits'=>1,'expires_at'=>$expires]);return true;}
@@ -127,7 +140,7 @@ final class App
             if (!(int)$group['min_posts'] && !(int)$group['min_reputation'] && !(int)$group['min_days']) continue;
             if ($posts >= (int)$group['min_posts'] && $reputation >= (int)$group['min_reputation'] && $days >= (int)$group['min_days'] && !$this->db->one('SELECT * FROM {user_groups} WHERE user_id=? AND group_id=?', [$id,$group['id']])) $this->db->insert('user_groups', ['user_id'=>$id,'group_id'=>$group['id'],'automatic'=>1]);
         }
-        foreach ($this->db->all('SELECT * FROM {badges}') as $badge) if ($posts >= (int)$badge['threshold_posts'] && $reputation >= (int)$badge['threshold_reputation'] && !$this->db->one('SELECT * FROM {user_badges} WHERE user_id=? AND badge_id=?',[$id,$badge['id']])) $this->db->insert('user_badges',['user_id'=>$id,'badge_id'=>$badge['id']]);
+        (new \Concourse\Support\Recognition($this))->award($id);
     }
     public function route(string $method, string $pattern, callable $handler, string $permission = ''): void
     {
