@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: PHP syntax validation
-        run: find app public bin tests/php -name '*.php' -print0 | xargs -0 -r -n1 php -l
+        run: find . -path './.git' -prune -o -name '*.php' -print0 | xargs -0 -r -n1 php -l
       - name: Prepare temporary PHP test runtime
         run: |
           mkdir -p /tmp/concourse-php/bin /tmp/concourse-php/extensions
