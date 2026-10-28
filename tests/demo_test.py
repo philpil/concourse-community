@@ -53,7 +53,12 @@ class DemoTests(unittest.TestCase):
 
     @classmethod
     def start(cls):
-        return subprocess.run(['sh', '.devcontainer/start-demo.sh'], cwd=cls.root, env=cls.env, check=True, capture_output=True, text=True).stdout
+        process = subprocess.Popen(['sh', '.devcontainer/start-demo.sh'], cwd=cls.root, env=cls.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        cls.last_launcher_group = process.pid
+        output, error = process.communicate(timeout=15)
+        if process.returncode:
+            raise RuntimeError(output + error)
+        return output
 
     @classmethod
     def get(cls, path):
@@ -126,6 +131,17 @@ class DemoTests(unittest.TestCase):
         command = [php] + (['-c', self.env['PHP_INI']] if self.env.get('PHP_INI') else [])
         result = subprocess.run(command + ['tests/php/demo_proxy_test.php'], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_07_worker_survives_launcher_group_cleanup(self):
+        # Lifecycle-hook cleanup must not kill the detached PHP worker.
+        pid = int((self.root / '.openai/codespaces/server.pid').read_text())
+        self.assertEqual(os.getpgid(pid), pid)
+        self.assertNotEqual(os.getpgid(pid), self.last_launcher_group)
+        try:
+            os.killpg(self.last_launcher_group, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        self.assertEqual(self.get('/api/session').status, 200)
 
     @classmethod
     def tearDownClass(cls):

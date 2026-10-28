@@ -71,7 +71,9 @@ jobs:
       - name: Nginx/PHP-FPM hosting security tests
         run: python3 tests/container_test.py
       - name: Build Codespaces development target
-        run: docker build --pull --target development -t concourse-demo:test .
+        run: |
+          docker build --pull --target development -t concourse-demo:test .
+          docker run --rm --entrypoint sh concourse-demo:test -c 'command -v setsid'
       - name: Install pinned security scanners
         run: |
           python3 -m pip install semgrep==1.182.0

@@ -34,6 +34,8 @@ Official references: [included usage](https://docs.github.com/en/codespaces/trou
 
 Resume the same codespace from GitHub. If port 8080 does not respond, run `sh .devcontainer/start-demo.sh` in its terminal and inspect `.openai/codespaces/server.log`. The launcher refuses an unsupported/unpatched PHP version. Its built-in PHP server and root editor environment are for private trials only; use the standard Nginx/FPM production image for a public installation.
 
+The launcher detaches PHP into its own process group and waits for port 8080 to listen before reporting success. A startup failure returns an error and identifies the log file. Stopping the entire Codespace still stops PHP; reopening it runs the startup hook again.
+
 If the welcome page says **Incorrect demo host**, update the checkout with `git pull --ff-only`, then run the launcher with your full forwarded URL (replace the example):
 
 ```sh

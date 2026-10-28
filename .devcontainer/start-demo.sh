@@ -27,7 +27,16 @@ if "$demo_php" -r '$s=@fsockopen("127.0.0.1",(int)getenv("CONCOURSE_DEMO_PORT"),
     echo "Port ${CONCOURSE_DEMO_PORT} is already listening. Open ${CONCOURSE_DEMO_URL}"
     exit 0
 fi
-nohup env -i PATH="$PATH" PHPRC="${PHPRC:-}" CONCOURSE_CONFIG="$CONCOURSE_CONFIG" CONCOURSE_SQLITE_PATH="$CONCOURSE_SQLITE_PATH" CONCOURSE_DEMO_URL="$CONCOURSE_DEMO_URL" CONCOURSE_DEMO_ENABLED=1 INSTALL_TOKEN="$INSTALL_TOKEN" SMTP_HOST= SMTP_USERNAME= SMTP_PASSWORD= "$demo_php" -d session.upload_progress.enabled=0 -d file_uploads=0 -d expose_php=0 -d memory_limit=256M -d post_max_size=16M -S "0.0.0.0:${CONCOURSE_DEMO_PORT}" -t public .devcontainer/demo-router.php > "$CONCOURSE_DEMO_DIR/server.log" 2>&1 < /dev/null &
+if ! command -v setsid >/dev/null 2>&1; then
+    echo 'The demo launcher requires setsid (included in the Codespaces image).' >&2
+    exit 1
+fi
+# Detach from the lifecycle hook's process group as well as its terminal.
+nohup setsid env -i PATH="$PATH" PHPRC="${PHPRC:-}" CONCOURSE_CONFIG="$CONCOURSE_CONFIG" CONCOURSE_SQLITE_PATH="$CONCOURSE_SQLITE_PATH" CONCOURSE_DEMO_URL="$CONCOURSE_DEMO_URL" CONCOURSE_DEMO_ENABLED=1 INSTALL_TOKEN="$INSTALL_TOKEN" SMTP_HOST= SMTP_USERNAME= SMTP_PASSWORD= "$demo_php" -d session.upload_progress.enabled=0 -d file_uploads=0 -d expose_php=0 -d memory_limit=256M -d post_max_size=16M -S "0.0.0.0:${CONCOURSE_DEMO_PORT}" -t public .devcontainer/demo-router.php > "$CONCOURSE_DEMO_DIR/server.log" 2>&1 < /dev/null &
 echo "$!" > "$CONCOURSE_DEMO_DIR/server.pid"
-echo "Concourse demo starting: ${CONCOURSE_DEMO_URL}"
+if ! "$demo_php" -r 'for($i=0;$i<50;$i++){ $s=@fsockopen("127.0.0.1",(int)getenv("CONCOURSE_DEMO_PORT"),$e,$m,.1);if($s){fclose($s);exit(0);}usleep(100000);}exit(1);'; then
+    echo 'The PHP demo did not start. Open .openai/codespaces/server.log in the file explorer for its startup error.' >&2
+    exit 1
+fi
+echo "Concourse demo listening: ${CONCOURSE_DEMO_URL}"
 echo 'In Codespaces, open Ports → Concourse forum demo → Open in Browser. Keep visibility Private.'
