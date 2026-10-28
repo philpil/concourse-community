@@ -25,7 +25,7 @@ if "$demo_php" -r '$s=@fsockopen("127.0.0.1",(int)getenv("CONCOURSE_DEMO_PORT"),
     echo "Port ${CONCOURSE_DEMO_PORT} is already listening. Open ${CONCOURSE_DEMO_URL}"
     exit 0
 fi
-nohup "$demo_php" -d session.upload_progress.enabled=0 -d file_uploads=0 -d expose_php=0 -d memory_limit=256M -d post_max_size=16M -S "0.0.0.0:${CONCOURSE_DEMO_PORT}" -t public .devcontainer/demo-router.php > "$CONCOURSE_DEMO_DIR/server.log" 2>&1 < /dev/null &
+nohup env -i PATH="$PATH" PHPRC="${PHPRC:-}" CONCOURSE_CONFIG="$CONCOURSE_CONFIG" CONCOURSE_SQLITE_PATH="$CONCOURSE_SQLITE_PATH" CONCOURSE_DEMO_URL="$CONCOURSE_DEMO_URL" CONCOURSE_DEMO_ENABLED=1 INSTALL_TOKEN="$INSTALL_TOKEN" SMTP_HOST= SMTP_USERNAME= SMTP_PASSWORD= "$demo_php" -d session.upload_progress.enabled=0 -d file_uploads=0 -d expose_php=0 -d memory_limit=256M -d post_max_size=16M -S "0.0.0.0:${CONCOURSE_DEMO_PORT}" -t public .devcontainer/demo-router.php > "$CONCOURSE_DEMO_DIR/server.log" 2>&1 < /dev/null &
 echo "$!" > "$CONCOURSE_DEMO_DIR/server.pid"
 echo "Concourse demo starting: ${CONCOURSE_DEMO_URL}"
 echo 'In Codespaces, open Ports → Concourse forum demo → Open in Browser. Keep visibility Private.'
