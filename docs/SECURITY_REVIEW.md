@@ -38,6 +38,12 @@ Load `deploy/php-security.ini` as startup configuration. In particular, `session
 - Semgrep's PHP rules run with telemetry disabled. Two reviewed `echoed-request` matches are narrowly annotated: JSON output has its JSON content type, nosniff and hexadecimal encoding flags; SSR escapes text/attributes and includes renderer-owned markup. The annotations are not blanket scanner exclusions. The request-derived static-file check was replaced with an explicit filename allowlist.
 - Trivy scans the built container with a current vulnerability database, prints all-severity counts and fails CI on high/critical findings, including unfixed findings. Inspect its result; a clean high/critical gate does not mean that lower-severity findings or unknown vulnerabilities cannot exist.
 
+### Recorded result
+
+[Actions run 40744018983](https://github.com/philpil/concourse-community/actions/runs/40744018983) passed all four jobs for source commit `868564bc272d30faf1d7b541b94404646953debb`: the three PHP/database matrix jobs and the packaged-container/scanner job. These result notes were appended after that run.
+
+Semgrep 1.182.0 ran 23 PHP rules over 30 tracked files and reported zero findings with the two reviewed annotations above. Trivy 0.76.1, using its downloaded database on 28 October 2026, detected **zero package vulnerabilities at every severity** in the built Alpine 3.24.3 image (43 OS packages). The tested local image ID was `sha256:8226e89f80b5e9b05297db6cee9acadb4167571e3415c67b5d3d3ae1ae4fddaa`. This is a result for that build and database snapshot, not a claim about future builds. The source-built PHP binary is not a separately detected language dependency in that scan; its patched upstream version and runtime checks are separate evidence.
+
 ## Limits and deployment responsibilities
 
 This review does not certify an arbitrary host, reverse proxy, live SMTP provider, every browser/parser, load level or future runtime/advisory. It is not a DDoS service or malware scanner. ZIP/PDF downloads remain untrusted user files; do not execute them. PHP extensions, database, OS, TLS termination, backups, credentials and future dependencies need ongoing patching and configuration review.
@@ -48,4 +54,4 @@ No confirmed application issue found by this pass is intentionally left unfixed 
 
 ## Container base selection
 
-The initial Debian Apache image scan reported 118 high and three critical package findings, including build-header and runtime-library advisories without a vendor fix in that image. These were not silently ignored. The default package was changed to an official patched PHP-FPM Alpine image with Nginx and temporary compilation dependencies removed. The new image must pass the same high/critical gate. Shared-host Apache remains supported through the application rewrite rules and startup-hardening example, but its host packages require their own review.
+The initial Debian Apache image scan reported 118 high and three critical package findings, including build-header and runtime-library advisories without a vendor fix in that image. These were not silently ignored. The default package was changed to an official patched PHP-FPM Alpine image with Nginx and temporary compilation dependencies removed. The replacement image passed the same high/critical gate, with zero all-severity package findings in the recorded run above. Shared-host Apache remains supported through the application rewrite rules and startup-hardening example, but its host packages require their own review.
