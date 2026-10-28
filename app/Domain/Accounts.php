@@ -1,0 +1,118 @@
+<?php
+declare(strict_types=1);
+namespace Concourse\Domain;
+
+use Concourse\App;
+use Concourse\Installer;
+use Concourse\Support\HttpError as E;
+use Concourse\Support\Input as I;
+use Concourse\Support\Totp;
+
+final class Accounts
+{
+    public function __construct(private readonly App $app) {}
+    public function register(): void
+    {
+        $a=$this->app;
+        $a->route('GET','/api/session',function()use($a):array {
+            if(!$a->db)Installer::token();
+            return ['user'=>$a->user?[...App::publicUser($a->user),'is_owner'=>(bool)$a->user['is_owner']]:null,'csrf'=>$_SESSION['csrf'],'installed'=>$a->db!==null,'setup_token_required'=>true,'requirements'=>!$a->db?Installer::requirements():[], 'settings'=>['name'=>$a->setting('name','Concourse'),'tagline'=>$a->setting('tagline','A place for good conversations.'),'accent'=>$a->setting('accent','#137f8d'),'registration'=>$a->setting('registration','true')==='true','announcement'=>$a->setting('announcement'),'verification_required'=>$a->setting('require_verification','false')==='true','mail_enabled'=>(bool)getenv('SMTP_HOST'),'reactions'=>I::json($a->setting('reaction_types','["like","thanks","insightful","celebrate"]')),'language'=>$a->setting('language','en'),'rtl'=>$a->setting('rtl','false')==='true']];
+        });
+        $a->route('POST','/api/install/test',function(array $b)use($a):array { E::check($a->db===null,409,'Already installed.');return Installer::test($b); });
+        $a->route('POST','/api/setup',function(array $b)use($a):array {E::check($a->db===null,409,'Already installed.');$result=Installer::install($b);$installed=new App();return [...$result,...$installed->signIn($installed->db->one('SELECT * FROM {users} WHERE id=?',[$result['user_id']]))];});
+        if(!$a->db)return;
+        $db=$a->db;
+        $a->route('POST','/api/auth/register',function(array $b)use($a,$db):array {
+            E::check(empty($b['website']),400,'Registration could not be completed.');
+            E::check($a->setting('registration','true')==='true',403,'Registration is closed.');
+            $a->limit('register:'.($_SERVER['REMOTE_ADDR']??'cli'),5,3600);
+            $id=$db->insert('users',['username'=>I::username($b['username']??null),'email'=>I::email($b['email']??null),'password_hash'=>password_hash(I::password($b['password']??null),PASSWORD_DEFAULT)]);
+            $user=$db->one('SELECT * FROM {users} WHERE id=?',[$id]);$this->sendToken($user,'verify');
+            return $a->signIn($user);
+        });
+        $a->route('POST','/api/auth/login',function(array $b)use($a,$db):array {
+            $identity=I::text($b['identity']??null,'Username or email',254);
+            $a->limit('login-ip:'.($_SERVER['REMOTE_ADDR']??'cli'),25,900);$a->limit('login-user:'.mb_strtolower($identity),12,900);
+            $user=$db->one('SELECT * FROM {users} WHERE LOWER(username)=? OR LOWER(email)=?',[mb_strtolower($identity),mb_strtolower($identity)]);
+            $valid=password_verify(is_string($b['password']??null)?$b['password']:'', $user['password_hash']??'$2y$10$WUUekDRBUpjzhsyVh9UFKejn1qGWHuQceAuLd5oLSG8mzIq2TnM2K');
+            E::check($valid&&$user&&!$user['banned']&&(!$user['suspended_until']||$user['suspended_until']<=I::now()),401,'The login details could not be verified.');
+            if($user['mfa_secret'])E::check($this->mfa($user,$b['code']??''),403,'A valid authenticator or recovery code is required.');
+            if(password_needs_rehash($user['password_hash'],PASSWORD_DEFAULT))$db->update('users',['password_hash'=>password_hash($b['password'],PASSWORD_DEFAULT)],'id=?',[$user['id']]);
+            return $a->signIn($user);
+        });
+        $a->route('POST','/api/auth/logout',function()use($a):array {$a->interactive();$_SESSION=[];session_regenerate_id(true);$_SESSION['csrf']=I::token();return ['csrf'=>$_SESSION['csrf']];},'member');
+        $a->route('POST','/api/auth/forgot',function(array $b)use($a,$db):array {
+            $a->limit('forgot:'.($_SERVER['REMOTE_ADDR']??'cli'),5,900);$email=I::email($b['email']??null);
+            $user=$db->one('SELECT * FROM {users} WHERE LOWER(email)=?',[$email]);if($user&&!$user['banned'])$this->sendToken($user,'reset');
+            return ['ok'=>true,'message'=>'If that account exists, recovery instructions have been queued for email delivery.'];
+        });
+        $a->route('POST','/api/auth/reset',function(array $b)use($a,$db):array {
+            $a->limit('reset:'.($_SERVER['REMOTE_ADDR']??'cli'),15,900);
+            $token=$this->token($b['token']??null,'reset');$user=$db->one('SELECT * FROM {users} WHERE id=?',[$token['user_id']]);
+            E::check(!$user['mfa_secret']||$this->mfa($user,$b['code']??''),403,'A valid authenticator or recovery code is required.');
+            $hash=password_hash(I::password($b['password']??null),PASSWORD_DEFAULT);
+            $db->transaction(function()use($db,$token,$hash):void {$changed=$db->run('UPDATE {auth_tokens} SET used_at=? WHERE id=? AND used_at IS NULL',[I::now(),$token['id']])->rowCount();E::check($changed===1,400,'This link has already been used.');$db->run('UPDATE {users} SET password_hash=?,auth_epoch=auth_epoch+1 WHERE id=?',[$hash,$token['user_id']]);});
+            return ['ok'=>true];
+        });
+        $a->route('POST','/api/auth/verify',function(array $b)use($db):array {$token=$this->token($b['token']??null,'verify');$db->transaction(function()use($db,$token):void {$db->update('auth_tokens',['used_at'=>I::now()],'id=?',[$token['id']]);$db->update('users',['verified'=>1],'id=?',[$token['user_id']]);});return ['ok'=>true];});
+        $a->route('POST','/api/me/verify',function()use($a):array {$a->limit('verify:'.$a->user['id'],3,3600);$this->sendToken($a->user,'verify');return ['ok'=>true];},'member');
+        $a->route('GET','/api/me',function()use($a,$db):array {
+            return [...App::publicUser($a->user),'email'=>$a->user['email'],'verified'=>(bool)$a->user['verified'],'mfa_enabled'=>(bool)$a->user['mfa_secret'],'preferences'=>$db->one('SELECT * FROM {notification_preferences} WHERE user_id=?',[$a->user['id']])?:['in_app'=>1,'email'=>0,'digest'=>'off','browser'=>0],'warnings'=>$db->all('SELECT id,reason,points,expires_at,acknowledged_at,created_at FROM {warnings} WHERE user_id=? ORDER BY id DESC',[$a->user['id']]),'ignored'=>$db->all('SELECT u.id,u.username FROM {users} u JOIN {ignored_users} i ON i.target_id=u.id WHERE i.user_id=?',[$a->user['id']])];
+        },'member');
+        $a->route('PATCH','/api/me',function(array $b)use($a,$db):array {
+            $update=['bio'=>I::text($b['bio']??'','Bio',2000,0),'location'=>I::text($b['location']??'','Location',100,0),'signature'=>I::text($b['signature']??'','Signature',1000,0)];
+            foreach(['avatar_id','cover_id'] as $key)if(array_key_exists($key,$b)){
+                $id=$b[$key]?I::id($b[$key]):null;
+                if($id){$asset=$db->one('SELECT * FROM {assets} WHERE id=? AND owner_id=?',[$id,$a->user['id']]);E::check($asset&&str_starts_with($asset['mime'],'image/'),400,'Select one of your uploaded images.');}$update[$key]=$id;
+            }
+            $db->update('users',$update,'id=?',[$a->user['id']]);return App::publicUser($db->one('SELECT * FROM {users} WHERE id=?',[$a->user['id']]));
+        },'member');
+        $a->route('PATCH','/api/me/preferences',function(array $b)use($a,$db):array {$prefs=['user_id'=>$a->user['id'],'in_app'=>(int)(($b['in_app']??true)===true),'email'=>(int)(($b['email']??false)===true),'digest'=>I::choice($b['digest']??'off',['off','daily','weekly']),'browser'=>(int)(($b['browser']??false)===true)];$db->upsert('notification_preferences',$prefs,['user_id']);return ['ok'=>true];},'member');
+        $a->route('POST','/api/me/password',function(array $b)use($a,$db):array {
+            $a->interactive();E::check(password_verify($b['current_password']??'',$a->user['password_hash']),403,'Current password is incorrect.');
+            $hash=password_hash(I::password($b['password']??null),PASSWORD_DEFAULT);$db->run('UPDATE {users} SET password_hash=?,auth_epoch=auth_epoch+1 WHERE id=?',[$hash,$a->user['id']]);
+            return $a->signIn($db->one('SELECT * FROM {users} WHERE id=?',[$a->user['id']]));
+        },'member');
+        $a->route('POST','/api/me/mfa/setup',function(array $b)use($a,$db):array {
+            $a->interactive();E::check(password_verify($b['password']??'',$a->user['password_hash']),403,'Password is incorrect.');
+            $secret=Totp::secret();$db->update('users',['mfa_pending'=>Totp::encrypt($secret,$a->config['app_key'])],'id=?',[$a->user['id']]);
+            return ['secret'=>$secret,'uri'=>'otpauth://totp/'.rawurlencode($a->setting('name').':'.$a->user['username']).'?secret='.$secret.'&issuer='.rawurlencode($a->setting('name')).'&digits=6&period=30'];
+        },'member');
+        $a->route('POST','/api/me/mfa/enable',function(array $b)use($a,$db):array {
+            $a->interactive();E::check((bool)$a->user['mfa_pending'],400,'Start two-factor setup first.');$secret=Totp::decrypt($a->user['mfa_pending'],$a->config['app_key']);E::check(Totp::verify($secret,$b['code']??''),400,'Authenticator code is incorrect.');
+            $codes=[];$db->transaction(function()use($a,$db,&$codes):void {$db->run('DELETE FROM {mfa_recovery} WHERE user_id=?',[$a->user['id']]);for($i=0;$i<10;$i++){$code=bin2hex(random_bytes(6));$codes[]=$code;$db->insert('mfa_recovery',['user_id'=>$a->user['id'],'code_hash'=>hash('sha256',$code)]);}$db->update('users',['mfa_secret'=>$a->user['mfa_pending'],'mfa_pending'=>null],'id=?',[$a->user['id']]);});
+            return ['recovery_codes'=>$codes];
+        },'member');
+        $a->route('POST','/api/me/mfa/disable',function(array $b)use($a,$db):array {$a->interactive();E::check(password_verify($b['password']??'',$a->user['password_hash'])&&$this->mfa($a->user,$b['code']??''),403,'Password and authenticator/recovery code are required.');$db->update('users',['mfa_secret'=>null,'mfa_pending'=>null],'id=?',[$a->user['id']]);$db->run('DELETE FROM {mfa_recovery} WHERE user_id=?',[$a->user['id']]);return ['ok'=>true];},'member');
+        $a->route('POST','/api/me/ignore',function(array $b)use($a,$db):array {
+            $id=I::id($b['user_id']??null);E::check($id!==(int)$a->user['id'],400,'You cannot ignore yourself.');$target=$db->one('SELECT id,role FROM {users} WHERE id=?',[$id]);E::check($target!==null,404,'Member not found.');E::check($target['role']==='member',400,'Staff accounts cannot be ignored.');
+            $exists=$db->one('SELECT * FROM {ignored_users} WHERE user_id=? AND target_id=?',[$a->user['id'],$id]);if($exists)$db->run('DELETE FROM {ignored_users} WHERE user_id=? AND target_id=?',[$a->user['id'],$id]);else$db->insert('ignored_users',['user_id'=>$a->user['id'],'target_id'=>$id]);return ['active'=>!$exists];
+        },'member');
+        $a->route('POST','/api/me/warnings/(\d+)/acknowledge',function(array $b,array $p)use($a,$db):array {$db->update('warnings',['acknowledged_at'=>I::now()],'id=? AND user_id=?',[(int)$p[0],$a->user['id']]);return ['ok'=>true];},'member');
+        $a->route('GET','/api/me/export',function()use($a,$db):array {$a->interactive();return ['profile'=>[...App::publicUser($a->user),'email'=>$a->user['email']],'posts'=>$db->all('SELECT id,topic_id,body,created_at,edited_at FROM {posts} WHERE author_id=?',[$a->user['id']]),'content'=>$db->all('SELECT id,kind,title,body,created_at FROM {content} WHERE author_id=?',[$a->user['id']]),'generated_at'=>I::now()];},'member');
+        $a->route('GET','/api/me/tokens',fn():array=>['items'=>$db->all('SELECT id,name,scopes,last_used_at,created_at FROM {api_tokens} WHERE user_id=?',[$a->requireUser()['id']])],'member');
+        $a->route('POST','/api/me/tokens',function(array $b)use($a,$db):array {$a->interactive();$scopes=$b['scopes']??['read'];E::check(is_array($scopes)&&!array_diff($scopes,['read','write']),400,'Invalid API scopes.');$token=I::token();$id=$db->insert('api_tokens',['user_id'=>$a->user['id'],'name'=>I::text($b['name']??null,'Token name',100),'token_hash'=>hash('sha256',$token),'scopes'=>json_encode(array_values(array_unique($scopes)))]);return ['id'=>$id,'token'=>$token];},'member');
+        $a->route('DELETE','/api/me/tokens/(\d+)',function(array $b,array $p)use($a,$db):array {$a->interactive();$db->run('DELETE FROM {api_tokens} WHERE id=? AND user_id=?',[(int)$p[0],$a->user['id']]);return ['ok'=>true];},'member');
+        $a->route('GET','/api/notifications',fn():array=>['items'=>$db->all('SELECT * FROM {notifications} WHERE user_id=? ORDER BY id DESC LIMIT 50',[$a->requireUser()['id']]),'unread'=>(int)$db->scalar('SELECT COUNT(*) FROM {notifications} WHERE user_id=? AND read_at IS NULL',[$a->user['id']])],'member');
+        $a->route('POST','/api/notifications/read',function()use($a,$db):array {$db->run('UPDATE {notifications} SET read_at=? WHERE user_id=? AND read_at IS NULL',[I::now(),$a->user['id']]);return ['ok'=>true];},'member');
+    }
+    private function sendToken(array $user,string $purpose):void
+    {
+        $a=$this->app;$token=I::token();$a->db->run('UPDATE {auth_tokens} SET used_at=? WHERE user_id=? AND purpose=? AND used_at IS NULL',[I::now(),$user['id'],$purpose]);
+        $a->db->insert('auth_tokens',['user_id'=>$user['id'],'token_hash'=>hash('sha256',$token),'purpose'=>$purpose,'expires_at'=>gmdate('Y-m-d\TH:i:s\Z',time()+($purpose==='reset'?1800:86400))]);
+        $url=$a->config['base_url'].'/#/'.($purpose==='reset'?'reset':'verify').'?token='.$token;
+        $a->mail($user['email'],$purpose==='reset'?'Reset your forum password':'Verify your forum email',"Open this link to ".($purpose==='reset'?'reset your password':'verify your email').":\n$url\n\nIf you did not request this, ignore this email.");
+    }
+    private function token(mixed $value,string $purpose):array
+    {
+        E::check(is_string($value)&&preg_match('/^[a-f0-9]{64}$/D',$value)===1,400,'Invalid or expired link.');
+        $token=$this->app->db->one('SELECT * FROM {auth_tokens} WHERE token_hash=? AND purpose=? AND used_at IS NULL AND expires_at>?',[hash('sha256',$value),$purpose,I::now()]);E::check($token!==null,400,'Invalid or expired link.');return $token;
+    }
+    private function mfa(array $user,mixed $code):bool
+    {
+        if(!$user['mfa_secret'])return false;
+        if(Totp::verify(Totp::decrypt($user['mfa_secret'],$this->app->config['app_key']),$code))return true;
+        if(!is_string($code))return false;
+        return $this->app->db->run('DELETE FROM {mfa_recovery} WHERE user_id=? AND code_hash=?',[$user['id'],hash('sha256',$code)])->rowCount()===1;
+    }
+}

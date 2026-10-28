@@ -1,0 +1,22 @@
+{
+  "name": "philpil/concourse-community",
+  "description": "Original installable PHP forum and community software",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.3",
+    "ext-pdo": "*",
+    "ext-mbstring": "*",
+    "ext-fileinfo": "*",
+    "ext-openssl": "*"
+  },
+  "suggest": {
+    "ext-pdo_mysql": "MySQL/MariaDB production database",
+    "ext-pdo_sqlite": "SQLite local installations"
+  },
+  "scripts": {
+    "start": "php -S 127.0.0.1:8080 -t public public/router.php",
+    "check": "php bin/check.php",
+    "test": "python3 tests/http_test.py"
+  }
+}

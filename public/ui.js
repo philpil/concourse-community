@@ -30,7 +30,7 @@ const paths = {
 };
 export const icon = (name,cls = '') => `<svg class="icon ${h(cls)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.chat}"/></svg>`;
 export const initials = name => String(name || '?').split(/[ _-]/).filter(Boolean).slice(0,2).map(s => s[0]).join('').toUpperCase();
-export const avatar = (u,size = '') => `<span class="avatar ${size}" style="--avatar:${/^#[a-f0-9]{6}$/i.test(u?.color) ? u.color : '#147f8c'}" aria-hidden="true">${h(initials(u?.username))}</span>`;
+export const avatar = (u,size = '') => `<span class="avatar ${size}" style="--avatar:${/^#[a-f0-9]{6}$/i.test(u?.color) ? u.color : '#147f8c'}" aria-hidden="true">${Number.isInteger(Number(u?.avatar_id))&&Number(u?.avatar_id)>0?`<img src="${typeof document!=='undefined'?(document.querySelector('meta[name="base-path"]')?.content||''):''}/api/assets/${Number(u.avatar_id)}" alt="">`:h(initials(u?.username))}</span>`;
 export function relative(date) {
   const n = Math.max(0,Date.now()-new Date(date).getTime());
   if (n < 60000) return 'Just now';

@@ -1,0 +1,129 @@
+<?php
+declare(strict_types=1);
+namespace Concourse;
+
+use Concourse\Support\HttpError;
+use Concourse\Support\Input;
+
+/** Shared request context and domain services. Roles never substitute for resource access. */
+final class App
+{
+    public readonly ?Database $db;
+    public ?array $user = null;
+    public ?Access $access = null;
+    public array $routes = [];
+    public bool $bearer = false;
+    public array $scopes = [];
+    public readonly array $config;
+    public function __construct(?array $config = null, bool $session = true)
+    {
+        $path = getenv('CONCOURSE_CONFIG') ?: ROOT . '/config/local.php';
+        $this->config = $config ?? (is_file($path) ? require $path : []);
+        $this->db = $this->config ? new Database($this->config['database']) : null;
+        if ($session && session_status() !== PHP_SESSION_ACTIVE) {
+            ini_set('session.use_strict_mode', '1'); ini_set('session.use_only_cookies', '1');
+            session_save_path(ROOT . '/storage/sessions'); session_name('CONCOURSEID');
+            session_set_cookie_params(['lifetime' => 0, 'path' => $this->basePath() ?: '/', 'secure' => str_starts_with($this->config['base_url'] ?? '', 'https://') || ($_SERVER['HTTPS'] ?? '') === 'on', 'httponly' => true, 'samesite' => 'Lax']);
+            session_start();
+        }
+        if ($session) $_SESSION['csrf'] ??= Input::token();
+        if ($this->db && $session) {
+            $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+            if (preg_match('/^Bearer ([a-f0-9]{64})$/D', $authorization, $match)) {
+                $token = $this->db->one('SELECT * FROM {api_tokens} WHERE token_hash=?', [hash('sha256', $match[1])]);
+                if ($token) { $this->user = $this->db->one('SELECT * FROM {users} WHERE id=?', [$token['user_id']]); $this->bearer = true; $this->scopes = Input::json($token['scopes']); $this->db->update('api_tokens', ['last_used_at' => Input::now()], 'id=?', [$token['id']]); }
+            } elseif (isset($_SESSION['user_id'])) {
+                $candidate = $this->db->one('SELECT * FROM {users} WHERE id=?', [$_SESSION['user_id']]);
+                if ($candidate && (int)$candidate['auth_epoch'] === (int)($_SESSION['auth_epoch'] ?? 0)) $this->user = $candidate;
+            }
+            if ($this->user && ($this->user['banned'] || $this->user['suspended_until'] && $this->user['suspended_until'] > Input::now())) $this->user = null;
+            $this->access = new Access($this->db, $this->user);
+        }
+    }
+    public function basePath(): string
+    {
+        if($this->config)return rtrim(parse_url($this->config['base_url'],PHP_URL_PATH)?:'','/');
+        $directory=str_replace('\\','/',dirname($_SERVER['SCRIPT_NAME']??'/index.php'));
+        return in_array($directory,['/','.'],true)?'':rtrim($directory,'/');
+    }
+    public function setting(string $key, string $fallback = ''): string { return $this->db ? (string)($this->db->scalar('SELECT value FROM {settings} WHERE setting_key=?', [$key]) ?: $fallback) : $fallback; }
+    public function set(string $key, mixed $value): void { $this->db->upsert('settings', ['setting_key' => $key, 'value' => is_array($value) ? json_encode($value, JSON_THROW_ON_ERROR) : (string)$value], ['setting_key']); }
+    public function requireUser(bool $posting = false): array
+    {
+        HttpError::check($this->user !== null, 401, 'Please sign in to continue.');
+        if ($posting) {
+            HttpError::check(!$this->user['posting_until'] || $this->user['posting_until'] <= Input::now(), 403, 'Your posting privileges are temporarily restricted.');
+            HttpError::check($this->setting('require_verification', 'false') !== 'true' || (bool)$this->user['verified'], 403, 'Verify your email address before posting.');
+        }
+        return $this->user;
+    }
+    public function requireStaff(): void { $this->requireUser(); HttpError::check($this->access->staff(), 403, 'Staff access required.'); }
+    public function needsApproval(): bool
+    {
+        return $this->user && ($this->user['approval_required'] || (int)$this->db->scalar('SELECT COALESCE(SUM(points),0) FROM {warnings} WHERE user_id=? AND (expires_at IS NULL OR expires_at>?)',[$this->user['id'],Input::now()])>=3);
+    }
+    public function filterBody(string $body): string
+    {
+        foreach(array_slice(preg_split('/\r?\n/',$this->setting('word_filter')),0,100)as$line){$parts=explode('=',$line,2);$word=trim($parts[0]);if($word==='')continue;$replacement=trim($parts[1]??str_repeat('*',mb_strlen($word)));$body=preg_replace_callback('/(?<![\p{L}\p{N}])'.preg_quote($word,'/').'(?![\p{L}\p{N}])/ui',static fn():string=>$replacement,$body);}
+        return $body;
+    }
+    public function requireAdmin(string $section): void { $this->requireUser(); HttpError::check($this->access->admin($section), 403, 'You do not have permission to administer this area.'); }
+    public function interactive(): void { HttpError::check(!$this->bearer, 403, 'Use an interactive account session for this operation.'); }
+    public function signIn(array $user): array
+    {
+        session_regenerate_id(true); $_SESSION = ['user_id' => (int)$user['id'], 'auth_epoch' => (int)$user['auth_epoch'], 'csrf' => Input::token()];
+        $this->user = $user; $this->access = new Access($this->db, $user);
+        return ['user' => self::publicUser($user), 'csrf' => $_SESSION['csrf']];
+    }
+    public static function publicUser(array $user): array
+    {
+        return array_intersect_key($user, array_flip(['id','username','role','bio','location','signature','color','avatar_id','cover_id','created_at']));
+    }
+    public function audit(string $action, string $entity, ?int $id = null, string $detail = ''): void
+    {
+        $this->db->insert('audit_log', ['actor_id' => $this->user['id'] ?? null, 'action' => $action, 'entity' => $entity, 'entity_id' => $id, 'detail' => $detail]);
+    }
+    public function limit(string $key, int $max, int $seconds = 60): void
+    {
+        $bucket = hash('sha256', $key); $row = $this->db->one('SELECT * FROM {rate_limits} WHERE bucket=?', [$bucket]);
+        if (!$row || (int)$row['expires_at'] < time()) $this->db->upsert('rate_limits', ['bucket' => $bucket, 'hits' => 1, 'expires_at' => time() + $seconds], ['bucket']);
+        else { $this->db->run('UPDATE {rate_limits} SET hits=hits+1 WHERE bucket=?', [$bucket]); HttpError::check((int)$row['hits'] < $max, 429, 'Too many requests. Please try again shortly.'); }
+    }
+    public function notify(int $user, string $text, string $href, string $kind = 'reply'): void
+    {
+        $prefs = $this->db->one('SELECT * FROM {notification_preferences} WHERE user_id=?', [$user]);
+        if (!$prefs || $prefs['in_app']) $this->db->insert('notifications', ['user_id' => $user, 'kind' => $kind, 'text' => $text, 'href' => $href]);
+        $recipient = $this->db->one('SELECT * FROM {users} WHERE id=?', [$user]);
+        if ($prefs && $prefs['email'] && $recipient && $recipient['verified']) $this->mail($recipient['email'], $this->setting('name', 'Community') . ': new activity', $text . "\n\n" . $this->config['base_url'] . '/' . $href);
+    }
+    public function mail(string $recipient, string $subject, string $body): void
+    {
+        $this->db->insert('mail_queue', ['recipient' => $recipient, 'subject' => $subject, 'body' => $body]);
+    }
+    public function award(int $id): void
+    {
+        $posts = (int)$this->db->scalar('SELECT COUNT(*) FROM {posts} WHERE author_id=? AND hidden=0 AND approved=1 AND deleted_at IS NULL', [$id]);
+        $reputation = (int)$this->db->scalar('SELECT COUNT(*) FROM {reactions} r JOIN {posts} p ON p.id=r.post_id WHERE p.author_id=? AND p.hidden=0 AND p.approved=1 AND p.deleted_at IS NULL', [$id]);
+        $user = $this->db->one('SELECT created_at FROM {users} WHERE id=?', [$id]);
+        $days = $user ? (int)floor((time() - strtotime($user['created_at'])) / 86400) : 0;
+        foreach ($this->db->all('SELECT * FROM {groups} WHERE id>4') as $group) {
+            if (!(int)$group['min_posts'] && !(int)$group['min_reputation'] && !(int)$group['min_days']) continue;
+            if ($posts >= (int)$group['min_posts'] && $reputation >= (int)$group['min_reputation'] && $days >= (int)$group['min_days'] && !$this->db->one('SELECT * FROM {user_groups} WHERE user_id=? AND group_id=?', [$id,$group['id']])) $this->db->insert('user_groups', ['user_id'=>$id,'group_id'=>$group['id'],'automatic'=>1]);
+        }
+        foreach ($this->db->all('SELECT * FROM {badges}') as $badge) if ($posts >= (int)$badge['threshold_posts'] && $reputation >= (int)$badge['threshold_reputation'] && !$this->db->one('SELECT * FROM {user_badges} WHERE user_id=? AND badge_id=?',[$id,$badge['id']])) $this->db->insert('user_badges',['user_id'=>$id,'badge_id'=>$badge['id']]);
+    }
+    public function route(string $method, string $pattern, callable $handler, string $permission = ''): void
+    {
+        $this->routes[] = [$method, '~^' . $pattern . '$~D', $handler, $permission];
+    }
+    public function dispatch(string $method, string $path, array $body = [], array $query = []): mixed
+    {
+        foreach ($this->routes as [$verb, $pattern, $handler, $permission]) if ($verb === $method && preg_match($pattern, $path, $matches)) {
+            if ($permission === 'member') $this->requireUser();
+            elseif ($permission === 'staff') $this->requireStaff();
+            elseif (str_starts_with($permission, 'admin:')) $this->requireAdmin(substr($permission, 6));
+            return $handler($body, array_slice($matches, 1), $query);
+        }
+        throw new HttpError(404, 'Endpoint not found.');
+    }
+}

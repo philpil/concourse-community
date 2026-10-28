@@ -1,0 +1,37 @@
+services:
+  forum:
+    build: .
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    environment:
+      INSTALL_TOKEN: ${INSTALL_TOKEN:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_ENCRYPTION: ${SMTP_ENCRYPTION:-starttls}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    volumes:
+      - forum_config:/var/www/html/config
+      - forum_storage:/var/www/html/storage
+    depends_on:
+      database:
+        condition: service_healthy
+  database:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-community}
+      MARIADB_USER: ${DB_USER:-community}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+    volumes:
+      - database_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  forum_config:
+  forum_storage:
+  database_data:

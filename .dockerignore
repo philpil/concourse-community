@@ -1,8 +1,13 @@
 .git
 .env
+.env.local
+config/local.php
+config/install.key
+storage/*
 data
 backups
 node_modules
-tests
-docs
+vendor
 .openai
+package.json
+__pycache__

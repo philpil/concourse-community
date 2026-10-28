@@ -1,14 +1,45 @@
-name: Verify Concourse
+name: PHP forum checks
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  php:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        php: ['8.3', '8.4']
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_DATABASE: concourse_test
+          MARIADB_USER: concourse
+          MARIADB_PASSWORD: test-database-password
+          MARIADB_ROOT_PASSWORD: test-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: shivammathur/setup-php@v2
         with:
-          node-version: '24'
-      - run: npm run check
-      - run: npm test
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, pdo_sqlite, mbstring, fileinfo, openssl, dom
+          coverage: none
+      - name: PHP syntax
+        run: php bin/check.php
+      - name: Browser JavaScript syntax
+        run: for f in public/*.js; do node --input-type=module --check < "$f"; done
+      - name: SQLite HTTP acceptance tests
+        run: python3 tests/http_test.py
+      - name: MariaDB HTTP acceptance tests
+        env:
+          TEST_DATABASE_DRIVER: mysql
+          TEST_DB_HOST: 127.0.0.1
+          TEST_DB_PORT: 3306
+          TEST_DB_NAME: concourse_test
+          TEST_DB_USER: concourse
+          TEST_DB_PASSWORD: test-database-password
+        run: python3 tests/http_test.py
