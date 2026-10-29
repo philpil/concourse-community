@@ -41,6 +41,7 @@ jobs:
           node tests/i18n.mjs
           node tests/member_ui_test.mjs
           node tests/site_ui_test.mjs
+          node tests/community_plugins_ui_test.mjs
       - name: Malicious Markdown and local TLS SMTP tests
         run: |
           python3 tests/render_security.py
@@ -51,6 +52,7 @@ jobs:
           python3 tests/security_test.py
           python3 tests/member_features_test.py
           python3 tests/site_features_test.py
+          python3 tests/community_plugins_test.py
       - name: Browser demo launcher and first-use owner setup
         run: python3 tests/demo_test.py
       - name: MariaDB HTTP acceptance tests
@@ -66,6 +68,7 @@ jobs:
           python3 tests/security_test.py
           python3 tests/member_features_test.py
           python3 tests/site_features_test.py
+          python3 tests/community_plugins_test.py
 
   container-and-scanners:
     runs-on: ubuntu-24.04

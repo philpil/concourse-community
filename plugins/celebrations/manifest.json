@@ -1,0 +1,7 @@
+{
+  "id": "celebrations", "name": "Birthdays & Anniversaries", "version": "1.0.0", "api_version": 1,
+  "class": "Concourse\\Extension\\Celebrations", "frontend": true,
+  "description": "An opt-in, members-only panel for today's birthdays and joining anniversaries. Members choose their sharing preferences in My account.",
+  "blocks": [{"key": "main", "label": "Birthdays & Anniversaries"}],
+  "settings": [{"key":"title","label":"Panel title","type":"text","default":"Community celebrations","max":80,"public":true}]
+}

@@ -23,13 +23,13 @@ Set environment variables in your hosting control panel, PHP-FPM pool or contain
 | `MAIL_FROM` | Sender email permitted by the provider |
 | `INSTALL_TOKEN` | Optional private installer key; otherwise `config/install.key` is generated |
 
-Run the CLI task every five minutes under the same environment as PHP:
+Run the CLI task every minute under the same environment as PHP:
 
 ```cron
-*/5 * * * * /usr/bin/php /path/to/concourse-community/bin/cron.php >> /private/path/concourse-cron.log 2>&1
+* * * * * /usr/bin/php /path/to/concourse-community/bin/cron.php >> /private/path/concourse-cron.log 2>&1
 ```
 
-It queues due daily/weekly activity digests, flushes queued email and removes expired rate-limit/token records. Overlapping invocations are locked. Delivery is attempted up to five times; after fixing a provider error, `php bin/cron.php --retry-failed` resets unsent attempts. The admin overview shows queued mail, but there is no full mail management UI. Protect mail queue access: recovery and verification links are private credentials. Verify real delivery, sender configuration and recovery in a staging installation before requiring verified email. SMTP delivery has not been tested against a live provider in this release.
+It sends due event reminders through the normal notification preferences, queues due daily/weekly activity digests, flushes queued email and removes expired rate-limit/token records. Overlapping invocations are locked. Delivery is attempted up to five times; after fixing a provider error, `php bin/cron.php --retry-failed` resets unsent attempts. The admin overview shows queued mail, but there is no full mail management UI. Protect mail queue access: recovery and verification links are private credentials. Verify real delivery, sender configuration and recovery in a staging installation before requiring verified email. SMTP delivery has not been tested against a live provider in this release.
 
 In-app notifications poll while the page is open. Browser notifications require permission and an open page; service-worker background push is not implemented.
 

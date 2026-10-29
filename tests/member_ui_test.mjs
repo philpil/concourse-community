@@ -98,7 +98,7 @@ reordered.home_blocks.forEach(b=>b.region='main');assert(!homeLayout(reordered,f
 const customization=await import(await linked('customization.js'));
 globalThis.window={addEventListener(){}};
 const themeCalls=[];
-customization.configure({base:()=>'/community',api:async(path,method,body)=>{if(!method)return {theme:structuredClone(theme),defaults:structuredClone(theme),block_labels:{plugin_shoutbox_main:'Shout Box'}};themeCalls.push([path,method,body]);return {id:88};},toast(){},render(){}});
+customization.configure({base:()=>'/community',api:async(path,method,body)=>{if(!method)return {theme:structuredClone(theme),defaults:structuredClone(theme),block_labels:{plugin_shoutbox_main:'Shout Box',plugin_celebrations_main:'Birthdays & Anniversaries'}};themeCalls.push([path,method,body]);return {id:88};},toast(){},render(){}});
 const layoutEditor=await customization.page('/admin/appearance/layout');
 assert(layoutEditor.includes('data-home-block-row="forums"'));assert(layoutEditor.includes('data-move-block="up"'));assert(layoutEditor.includes('home_region_welcome'));assert(layoutEditor.includes('home_visible_events'));
 const backgroundEditor=await customization.page('/admin/appearance/backgrounds');assert(backgroundEditor.includes('name="upload_page_background_id"'));assert(backgroundEditor.includes('name="remove_header_background_id"'));

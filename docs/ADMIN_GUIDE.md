@@ -113,3 +113,7 @@ The **Layout → Homepage blocks** panel can reorder, move between columns, and 
 Use **Admin → Custom pages** (content permission) for drafts, page blocks, scheduling and publication. **Admin → Menus** (settings permission) edits header/sidebar links, order, icons and visibility. **Admin → Plugins** (system permission) enables and configures installed extensions. Enable the shipped **Shout Box**, then make its block visible and choose a position under **Themes → Layout → Homepage blocks**.
 
 See [Calendar, custom pages and menus](PAGES_MENUS_AND_CALENDAR.md) and [Plugin development, hooks and variables](PLUGINS.md).
+
+## Announcements, celebrations and reminders
+
+See [the community feature guide](COMMUNITY_PLUGINS.md) to configure scheduled announcement banners, place the opt-in birthday/anniversary panel, and manage native RSVP event reminders. Homepage panels can be reordered, hidden and placed in either column under Themes → Layout; arbitrary executable code is supplied through trusted plugins rather than the theme editor.

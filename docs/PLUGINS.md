@@ -169,3 +169,9 @@ Do not retain detached DOM nodes between page renders. Prevent overlapping poll 
 Use an isolated forum database and test guest/member/admin boundaries, CSRF/origin rejection, private resource visibility, escaping, record limits, enable/disable behaviour and concurrent writes. The shipped regression suites are `tests/site_features_test.py` and `tests/site_ui_test.mjs`; CI runs them on SQLite/MariaDB across PHP 8.3–8.5. Plugin PHP is included in syntax and static-security checks. Follow the same runtime/security requirements as the host forum.
 
 Keep plugin IDs and record keys stable across upgrades. `version` identifies your release; `api_version` identifies the framework contract. Test data/settings changes before deployment; no automatic third-party data migration/uninstaller is provided. Refresh the browser after replacing public plugin assets.
+
+## Included community plugins and shell slots
+
+Announcement Banners and Birthdays & Anniversaries are also included, disabled by default. See [COMMUNITY_PLUGINS.md](COMMUNITY_PLUGINS.md) for setup, permissions, privacy and API details. Event reminders are a core notification feature.
+
+An optional `renderSlot(name, settings)` browser export can return plugin HTML for the `banner` slot above page content. A plugin's `afterRender` may populate `[data-plugin-admin="PLUGIN_ID"]` on the plugin administration screen; this slot is outside the core settings form. `afterRender` may be asynchronous. Scope queries to your plugin, check connected nodes after awaits, enforce permissions on every server route, and stop timers in `deactivate`. These hooks supplement the existing homepage `renderBlock` hook.

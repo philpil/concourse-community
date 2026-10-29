@@ -10,4 +10,7 @@ export async function loadPlugins(descriptors,context){
 export function pluginBlocks(active,context){
   const fragments={};for(const {descriptor,module}of active)for(const block of descriptor.blocks||[]){const id='plugin_'+descriptor.id+'_'+block.key;try{fragments[id]=module.renderBlock(block.key,descriptor.settings,context);}catch{fragments[id]=`<div class="card card-body">${h(block.label)}: unavailable</div>`;}}return fragments;
 }
-export function afterPluginsRender(active){for(const {descriptor,module}of active)module.afterRender?.(descriptor.settings);}
+export function afterPluginsRender(active){for(const {descriptor,module}of active)try{Promise.resolve(module.afterRender?.(descriptor.settings)).catch(()=>console.error('Plugin render failed:',descriptor.id));}catch{console.error('Plugin render failed:',descriptor.id);}}
+
+/** Named shell slots are optional; existing plugins need not implement them. */
+export function pluginSlot(active,name){return active.map(({descriptor,module})=>{try{return module.renderSlot?.(name,descriptor.settings)||'';}catch{return '';}}).join('');}

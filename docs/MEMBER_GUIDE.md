@@ -65,3 +65,7 @@ Use **Report** to tell the moderation team about a post/comment/content item and
 ## Interface language and appearance
 
 Use the footer Language selector to choose an enabled language for this browser. Missing phrases use English, and member content stays as written. Language packs can set RTL layout. Your light/dark switch overrides the community default; administrators control the community colours, typography and layout.
+
+## Announcements, celebrations and reminders
+
+See [the community feature guide](COMMUNITY_PLUGINS.md) to configure scheduled announcement banners, place the opt-in birthday/anniversary panel, and manage native RSVP event reminders. Homepage panels can be reordered, hidden and placed in either column under Themes → Layout; arbitrary executable code is supplied through trusted plugins rather than the theme editor.

@@ -36,3 +36,7 @@ Public reference descriptions reviewed for requirements include [platform featur
 Validation evidence is in [VALIDATION.md](VALIDATION.md); ongoing work is in [ROADMAP.md](ROADMAP.md). Unimplemented external integrations do not become functional by adding an API key.
 
 The Events page includes Month/Week/Day/List calendars and UTC weekly/monthly/yearly occurrence expansion, with device-local display. Custom pages have a dedicated admin section with drafts and publishing. Header/sidebar menu editing and a version-one PHP/JavaScript plugin framework are implemented; Shout Box is the included plugin. Plugin blocks integrate with homepage layout controls. Per-occurrence event exceptions, plugin archive uploads, automatic third-party migrations and arbitrary template hooks remain outside this release.
+
+### Community plugin additions
+
+Scheduled audience/group-filtered announcement banners and an opt-in members-only birthday/joining anniversary panel are bundled plugins. RSVP event reminders are core notifications with one-hour/day/off preferences, recurrence deduplication and cron delivery. See [COMMUNITY_PLUGINS.md](COMMUNITY_PLUGINS.md).

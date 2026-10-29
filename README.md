@@ -89,3 +89,7 @@ Security maintenance: load the supplied startup INI on a public host and restart
 ### Calendar, pages and plugins
 
 Events now have Month/Week/Day/List views with bounded recurring-event expansion. Admins can manage custom pages and editable header/sidebar menus. The version-one plugin framework includes a configurable Shout Box homepage widget. See [Calendar, pages and menus](docs/PAGES_MENUS_AND_CALENDAR.md) and [Creating plugins, hooks and supported variables](docs/PLUGINS.md).
+
+## Announcements, celebrations and reminders
+
+See [the community feature guide](docs/COMMUNITY_PLUGINS.md) to configure scheduled announcement banners, place the opt-in birthday/anniversary panel, and manage native RSVP event reminders. Homepage panels can be reordered, hidden and placed in either column under Themes → Layout; arbitrary executable code is supplied through trusted plugins rather than the theme editor.

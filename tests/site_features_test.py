@@ -102,7 +102,7 @@ class SiteFeaturesTests(unittest.TestCase):
             self.assertEqual(self.owner.request('/api/admin/navigation','PATCH',{'menus':{'primary':invalid,'sidebar':[]}})[0],400)
 
     def test_05_plugin_enable_disable_permissions_and_private_source(self):
-        self.assertFalse(self.owner.get('/api/admin/plugins')['items'][0]['enabled'])
+        self.assertFalse(next(p for p in self.owner.get('/api/admin/plugins')['items'] if p['id']=='shoutbox')['enabled'])
         self.assertEqual(self.guest.request('/api/plugins/shoutbox/messages')[0],404)
         settings,_=self.account('admin',['settings']);system,_=self.account('admin',['system'])
         for client,expected in [(self.guest,401),(self.alice,403),(settings,403)]:

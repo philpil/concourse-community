@@ -1,0 +1,6 @@
+{
+  "id": "announcements", "name": "Announcement Banners", "version": "1.0.0", "api_version": 1,
+  "class": "Concourse\\Extension\\AnnouncementBanners", "frontend": true,
+  "description": "Scheduled, dismissible banners with audience and group restrictions. Enable, save, then use the banner editor below.",
+  "blocks": [], "settings": []
+}
