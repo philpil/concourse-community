@@ -28,11 +28,25 @@ final class Rewards
         $a=$this->app;$db=$a->db;$kind=I::choice($b['kind']??null,['rank','badge']);$table=$kind==='rank'?'ranks':'badges';
         $data=['name'=>I::text($b['name']??null,'Name',100)];
         if($kind==='rank'){$data['points']=I::id($b['points']??0,'Threshold',0,1000000);$rule=['metric'=>I::choice($b['metric']??'posts',['posts','reputation'])];}
-        else{$data+=['description'=>I::text($b['description']??'','Description',1000,0),'threshold_posts'=>I::id($b['threshold_posts']??1,'Posts',0,1000000),'threshold_reputation'=>I::id($b['threshold_reputation']??0,'Reputation',0,1000000)];$rule=['icon'=>I::choice($b['icon']??'star',Recognition::ICONS),'title'=>I::text($b['title']??'','Awarded title',100,0)];}
+        else{$data+=['description'=>I::text($b['description']??'','Description',1000,0),'threshold_posts'=>I::id($b['threshold_posts']??1,'Posts',0,1000000),'threshold_reputation'=>I::id($b['threshold_reputation']??0,'Reputation',0,1000000)];$rule=['icon'=>I::choice($b['icon']??'star',Recognition::ICONS),'title'=>I::text($b['title']??'','Awarded title',100,0),'icon_asset_id'=>$this->badgeImage($b,$id)];}
         return $db->transaction(function()use($a,$db,$kind,$table,$data,$rule,$id):array{
             if($id){E::check($db->one("SELECT id FROM {{$table}} WHERE id=?",[$id])!==null,404,'Reward not found.');$db->update($table,$data,'id=?',[$id]);}
             else{E::check((int)$db->scalar("SELECT COUNT(*) FROM {{$table}}")<100,400,'Configure at most 100 rewards of each type.');$id=$db->insert($table,$data);}
             $a->set('reward_'.$kind.'_'.$id,$rule);$a->audit('save-reward',$table,$id);return ['id'=>$id];
         });
+    }
+
+    /** A badge may publish the editor's upload or retain its existing artwork. */
+    private function badgeImage(array $input,?int $badgeId):?int
+    {
+        $current=$badgeId?(new Recognition($this->app))->rule('badge',$badgeId)['icon_asset_id']??null:null;
+        $value=array_key_exists('icon_asset_id',$input)?$input['icon_asset_id']:$current;
+        if($value===null)return null;
+        $id=I::id($value,'Badge image');
+        $asset=$this->app->db->one('SELECT id FROM {assets} WHERE id=? AND (owner_id=? OR id=?) AND mime IN (?,?,?,?) AND size<=?',[
+            $id,$this->app->user['id'],$current??0,'image/png','image/jpeg','image/gif','image/webp',2*1024*1024,
+        ]);
+        E::check($asset!==null,400,'Choose your own PNG, JPEG, GIF or WebP badge image, up to 2 MB.');
+        return $id;
     }
 }

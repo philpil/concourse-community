@@ -32,6 +32,11 @@ const paths = {
   logout:'M9 3H3v18h6 M9 12h13 m-5-5 5 5-5 5',close:'m6 6 12 12 M6 18 18 6',
 };
 export const icon = (name,cls = '') => `<svg class="icon ${h(cls)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.chat}"/></svg>`;
+/** Badge artwork always uses a local validated asset ID; labels sit beside it. */
+export function badgeIcon(badge,base='') {
+  const id=Number(badge.icon_asset_id);
+  return Number.isSafeInteger(id)&&id>0?`<img class="badge-image" src="${h(base)}/api/assets/${id}" alt="" width="24" height="24" loading="lazy">`:icon(badge.icon||'star');
+}
 export const initials = name => String(name || '?').split(/[ _-]/).filter(Boolean).slice(0,2).map(s => s[0]).join('').toUpperCase();
 export const avatar = (u,size = '') => `<span class="avatar ${size}" style="--avatar:${/^#[a-f0-9]{6}$/i.test(u?.color) ? u.color : '#147f8c'}" aria-hidden="true">${Number.isInteger(Number(u?.avatar_id))&&Number(u?.avatar_id)>0?`<img src="${typeof document!=='undefined'?(document.querySelector('meta[name="base-path"]')?.content||''):''}/api/assets/${Number(u.avatar_id)}" alt="">`:h(initials(u?.username))}</span>`;
 export function relative(date) {

@@ -1044,6 +1044,15 @@
     "Temporary block": "Temporary block",
     "Temporary block duration (hours)": "Temporary block duration (hours)",
     "The highest qualifying threshold wins. A badge title wins ties; a higher-threshold member title can replace an earlier first-post title.": "The highest qualifying threshold wins. A badge title wins ties; a higher-threshold member title can replace an earlier first-post title.",
-    "This account is protected. The owner cannot be blocked; only the owner can block another administrator.": "This account is protected. The owner cannot be blocked; only the owner can block another administrator."
+    "This account is protected. The owner cannot be blocked; only the owner can block another administrator.": "This account is protected. The owner cannot be blocked; only the owner can block another administrator.",
+    "Badge artwork": "Badge artwork",
+    "Artwork type": "Artwork type",
+    "Built-in icon": "Built-in icon",
+    "Custom image": "Custom image",
+    "Upload badge image": "Upload badge image",
+    "Badge preview": "Badge preview",
+    "Badge images must be 2 MB or smaller.": "Badge images must be 2 MB or smaller.",
+    "Choose a badge image to upload.": "Choose a badge image to upload.",
+    "PNG, JPEG, GIF or WebP, up to 2 MB. A square image of at least 128 × 128 pixels works best. Saved badge images are public. Choose Built-in icon to remove a custom image.": "PNG, JPEG, GIF or WebP, up to 2 MB. A square image of at least 128 × 128 pixels works best. Saved badge images are public. Choose Built-in icon to remove a custom image."
   }
 }

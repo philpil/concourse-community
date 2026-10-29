@@ -3,26 +3,62 @@ import {spawnSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 
 // Unit-test rendered admin HTML without a browser session or real credentials.
-globalThis.document={addEventListener(){}};
+const memberEvents={};
+globalThis.document={addEventListener(name,handler){memberEvents[name]=handler;}};
 const dataUrl=code=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64');
 const source=name=>readFile(new URL('../public/'+name,import.meta.url),'utf8');
 const i18nUrl=dataUrl(await source('i18n.js'));
 const uiUrl=dataUrl((await source('ui.js')).replace("'./i18n.js'",JSON.stringify(i18nUrl)));
 const linked=async name=>dataUrl((await source(name)).replaceAll("'./i18n.js'",JSON.stringify(i18nUrl)).replaceAll("'./ui.js'",JSON.stringify(uiUrl)));
-const {configure,page}=await import(await linked('member-tools.js'));
+const {configure,page,rewardInput}=await import(await linked('member-tools.js'));
+const {badgeIcon}=await import(uiUrl);
 const {css}=await import(await linked('customization.js'));
 const attack='<img src=x onerror="alert(1)">';
 let protectedAccount=false;
 configure({api:async path=>path.includes('/control')?{
   member:{username:attack},restriction:{permanent:true,reason:attack},can_restrict:!protectedAccount,
   history:[{detail:{kind:'permanent',reason:attack},moderator:attack,created_at:'2026-01-01T00:00:00Z'}]
-}:{icons:['star','heart'],ranks:[{id:1,name:attack,points:1,metric:'posts'}],badges:[{id:1,name:attack,description:attack,icon:'star',title:attack,threshold_posts:1,threshold_reputation:0}]}});
+}:{icons:['star','heart'],ranks:[{id:1,name:attack,points:1,metric:'posts'}],badges:[{id:1,name:attack,description:attack,icon:'star',icon_asset_id:42,title:attack,threshold_posts:1,threshold_reputation:0}]}});
 const member=await page('/admin/member/2');
 assert(!member.includes(attack));assert(member.includes('&lt;img'));
 assert(member.includes('data-member-form="restriction"'));assert(member.includes('value="permanent"'));assert(member.includes('value="temporary"'));assert(member.includes('value="lift"'));assert(member.includes('minlength="5"'));
 protectedAccount=true;
 assert(!(await page('/admin/member/1')).includes('data-member-form="restriction"'));
 const rewards=await page('/admin/rewards');assert(!rewards.includes(attack));assert(rewards.includes('&lt;img'));assert(rewards.includes('name="threshold_posts"'));assert(rewards.includes('name="title"'));assert(rewards.includes('name="icon"'));assert(rewards.includes('name="metric"'));
+assert(rewards.includes('name="badge_image"'));assert(rewards.includes('name="icon_source"'));assert(rewards.includes('value="custom" selected'));assert(rewards.includes('/api/assets/42'));
+assert(badgeIcon({icon_asset_id:42},'/community').includes('src="/community/api/assets/42"'));
+assert(badgeIcon({icon:'heart'}).startsWith('<svg'));
+assert(badgeIcon({icon_asset_id:attack,icon:attack}).startsWith('<svg'));
+assert(!badgeIcon({icon_asset_id:attack,icon:attack}).includes(attack));
+const uploaded=[];
+configure({api:async(...args)=>{uploaded.push(args);return {id:77};}});
+const image={name:'art.png',size:3,arrayBuffer:async()=>new Uint8Array([0,128,255]).buffer};
+const imageForm={dataset:{kind:'badge'},elements:{badge_image:{files:[image],value:'art.png'},icon_asset_id:{value:''}}};
+const input={icon_source:'custom',icon:'heart',icon_asset_id:'',badge_image:image,threshold_posts:'1'};
+const payload=await rewardInput(input,imageForm);
+assert.equal(payload.icon_asset_id,77);assert.equal(payload.threshold_posts,1);assert(!('badge_image' in payload));assert(!('icon_source' in payload));
+assert.deepEqual(uploaded,[['/api/assets','POST',{name:'art.png',base64:'AID/'}]]);
+assert.equal(imageForm.elements.icon_asset_id.value,'77');assert.equal(imageForm.elements.badge_image.value,'');
+imageForm.elements.badge_image.files=[];
+assert.equal((await rewardInput({...input,icon_asset_id:'77'},imageForm)).icon_asset_id,77);
+assert.equal(uploaded.length,1,'retaining an image must not upload again');
+imageForm.elements.badge_image.files=[{...image,size:2*1024*1024+1}];
+await assert.rejects(rewardInput(input,imageForm),/2 MB/);
+assert.equal((await rewardInput({...input,icon_source:'builtin'},imageForm)).icon_asset_id,null);
+assert.equal(uploaded.length,1,'built-in mode must ignore a selected file');
+imageForm.elements.badge_image.files=[];
+await assert.rejects(rewardInput(input,imageForm),/Choose a badge image/);
+// Exercise the real change handler: preview images must use the allowed data: scheme.
+const preview={},builtin={},custom={};
+const previewFile={size:100};
+const previewForm={elements:{icon_source:{value:'custom'},icon:{value:'heart'},icon_asset_id:{value:''},badge_image:{files:[previewFile],setCustomValidity(message){this.error=message;}}},querySelector(selector){return {'[data-badge-preview]':preview,'[data-badge-builtin]':builtin,'[data-badge-custom]':custom}[selector];}};
+preview.replaceChildren=img=>{preview.image=img;};document.createElement=()=>({});
+globalThis.FileReader=class {readAsDataURL(file){assert.equal(file,previewFile);this.result='data:image/png;base64,AID/';this.onload();}};
+const changeInput={name:'badge_image',matches:()=>false,closest:()=>previewForm};
+memberEvents.change({target:changeInput});
+assert.equal(preview.image.src,'data:image/png;base64,AID/');assert.equal(builtin.hidden,true);assert.equal(custom.hidden,false);assert.equal(previewForm.elements.badge_image.disabled,false);
+previewForm.elements.icon_source.value='builtin';changeInput.name='icon_source';memberEvents.change({target:changeInput});
+assert.equal(custom.hidden,true);assert.equal(previewForm.elements.badge_image.disabled,true);assert(preview.innerHTML.startsWith('<svg'));
 // Legacy enhancements must not duplicate the member editor's fields:
 // duplicate approval inputs become a RadioNodeList and lose .checked.
 const editorUrl=await linked('editor.js');

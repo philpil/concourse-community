@@ -8,6 +8,9 @@ import unittest
 import http_test as base
 
 
+# Tiny generated image fixtures keep the suite independent of imaging libraries.
+BADGE_IMAGES={'png': 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGMUqe9hYGBgYmBgYGBgAAANJgEjOH+8yQAAAABJRU5ErkJggg==', 'jpg': '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDn6KKK9Y+OP//Z', 'gif': 'R0lGODdhAgACAIEAABR/jAAAAAAAAAAAACwAAAAAAgACAAAIBgABCAQQEAA7', 'webp': 'UklGRjgAAABXRUJQVlA4ICwAAACQAQCdASoCAAIAAUAmJaACdLoAA5gA/u7/n+rsT4UIJ/9NI/40j/jSPlNAAA=='}
+
 class MemberFeaturesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -165,6 +168,73 @@ class MemberFeaturesTests(unittest.TestCase):
         self.assertEqual(self.owner.request('/api/admin/appearance','PATCH',{'logo_id':private})[0],400)
         self.owner.request('/api/admin/appearance','PATCH',{'logo_id':None})
         self.assertNotIn('.brand>span{display:none}',self.guest.get('/api/appearance/style'))
+
+
+    def image(self,client=None,extension='png',content=None):
+        result=(client or self.owner).post('/api/assets',{'name':'badge.'+extension,'base64':content or BADGE_IMAGES[extension]})
+        self.assertEqual(result[0],200,result[1]);return result[1]['id']
+
+    def test_10_custom_badge_artwork_lifecycle_and_other_editor(self):
+        member,uid,_=self.account();manager,_,_=self.account('admin',['members'])
+        image=self.image();self.assertEqual(self.guest.request(f'/api/assets/{image}')[0],404)
+        bid=self.reward(icon_asset_id=image);topic=self.topic(member)
+        public=self.guest.request(f'/api/assets/{image}')
+        self.assertEqual(public[0],200);self.assertEqual(public[2]['Content-Type'],'image/png')
+        self.assertEqual(public[2]['X-Content-Type-Options'],'nosniff')
+        self.assertIn("default-src 'none'",public[2]['Content-Security-Policy'])
+        badge=next(b for b in self.guest.get(f'/api/topics/{topic}')['posts'][0]['recognition']['badges']if b['id']==bid)
+        self.assertEqual(badge['icon_asset_id'],image)
+        self.assertEqual(self.guest.get(f'/api/members/{uid}')['badges'][0]['icon_asset_id'],image)
+        # Another member administrator may edit the rule without re-uploading its image.
+        body={'name':'Updated artwork badge','threshold_posts':1,'icon':'heart'}
+        self.assertEqual(manager.request(f'/api/admin/rewards/badge/{bid}','PATCH',body)[0],200)
+        self.assertEqual(self.owner.get('/api/admin/rewards')['badges'][0]['icon_asset_id'],image)
+        replacement=self.image(manager)
+        self.assertEqual(manager.request(f'/api/admin/rewards/badge/{bid}','PATCH',{**body,'icon_asset_id':replacement})[0],200)
+        self.assertEqual(self.guest.request(f'/api/assets/{image}')[0],404)
+        self.assertEqual(self.guest.request(f'/api/assets/{replacement}')[0],200)
+        self.assertEqual(manager.request(f'/api/admin/rewards/badge/{bid}','PATCH',{**body,'icon_asset_id':None})[0],200)
+        self.assertEqual(self.guest.request(f'/api/assets/{replacement}')[0],404)
+        display=self.guest.get(f'/api/topics/{topic}')['posts'][0]['recognition']['badges'][0]
+        self.assertIsNone(display['icon_asset_id']);self.assertEqual(display['icon'],'heart')
+        # Removing one of two referencing definitions must keep the remaining artwork public.
+        first=self.reward(icon_asset_id=image);second=self.reward(icon_asset_id=image)
+        self.assertEqual(self.owner.request(f'/api/admin/rewards/badge/{first}','DELETE',{})[0],200)
+        self.assertEqual(self.guest.request(f'/api/assets/{image}')[0],200)
+        self.assertEqual(self.owner.request(f'/api/admin/rewards/badge/{second}','DELETE',{})[0],200)
+        self.assertEqual(self.guest.request(f'/api/assets/{image}')[0],404)
+
+    def test_11_badge_artwork_cannot_publish_private_or_invalid_uploads(self):
+        member,_,_=self.account();private=self.image(member);own=self.image()
+        body={'kind':'badge','name':'Protected badge','icon':'star','icon_asset_id':own}
+        for invalid in [private,99999999,-1,0,'https://attacker.invalid/badge.png','<img onerror=alert(1)>']:
+            result=self.owner.post('/api/admin/rewards',{**body,'icon_asset_id':invalid})
+            self.assertEqual(result[0],400,result[1])
+        text=self.owner.post('/api/assets',{'name':'private.txt','base64':base64.b64encode(b'Private document, not a badge image.').decode()})[1]['id']
+        oversized=self.image(content=base64.b64encode(base64.b64decode(BADGE_IMAGES['png'])+b'\0'*(2*1024*1024)).decode())
+        for invalid in [text,oversized]:
+            self.assertEqual(self.owner.post('/api/admin/rewards',{**body,'icon_asset_id':invalid})[0],400)
+        settings,_,_=self.account('admin',['settings'])
+        for client,expected in [(self.guest,401),(member,403),(settings,403)]:
+            self.assertEqual(client.post('/api/admin/rewards',body)[0],expected)
+        for headers in [{'X-CSRF-Token':'wrong'},{'Origin':'https://attacker.invalid'}]:
+            self.assertEqual(self.owner.request('/api/admin/rewards','POST',body,headers)[0],403)
+        self.assertEqual(self.guest.request(f'/api/assets/{private}')[0],404)
+        self.assertEqual(self.guest.request(f'/api/assets/{own}')[0],404)
+        for name,content in [('unsafe.svg',b'<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>'),('unsafe.php',b'<?php echo "unsafe"; ?>'),('fake.png',b'not an image')]:
+            self.assertEqual(self.owner.post('/api/assets',{'name':name,'base64':base64.b64encode(content).decode()})[0],400)
+
+    def test_12_badge_image_formats_and_retained_image_ownership(self):
+        manager,_,_=self.account('admin',['members']);mime={'png':'image/png','jpg':'image/jpeg','gif':'image/gif','webp':'image/webp'}
+        for extension in BADGE_IMAGES:
+            image=self.image(extension=extension);bid=self.reward(icon_asset_id=image)
+            self.assertEqual(self.guest.request(f'/api/assets/{image}')[2]['Content-Type'],mime[extension])
+            body={'name':'Retained badge image','icon_asset_id':image}
+            self.assertEqual(manager.request(f'/api/admin/rewards/badge/{bid}','PATCH',body)[0],200)
+            # Retaining existing public artwork does not permit publishing another user's private image.
+            private=self.image(extension=extension)
+            self.assertEqual(manager.request(f'/api/admin/rewards/badge/{bid}','PATCH',{**body,'icon_asset_id':private})[0],400)
+            self.assertEqual(self.guest.request(f'/api/assets/{private}')[0],404)
 
 
 if __name__=='__main__':
