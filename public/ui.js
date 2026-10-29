@@ -38,7 +38,16 @@ export function badgeIcon(badge,base='') {
   return Number.isSafeInteger(id)&&id>0?`<img class="badge-image" src="${h(base)}/api/assets/${id}" alt="" width="24" height="24" loading="lazy">`:icon(badge.icon||'star');
 }
 export const initials = name => String(name || '?').split(/[ _-]/).filter(Boolean).slice(0,2).map(s => s[0]).join('').toUpperCase();
-export const avatar = (u,size = '') => `<span class="avatar ${size}" style="--avatar:${/^#[a-f0-9]{6}$/i.test(u?.color) ? u.color : '#147f8c'}" aria-hidden="true">${Number.isInteger(Number(u?.avatar_id))&&Number(u?.avatar_id)>0?`<img src="${typeof document!=='undefined'?(document.querySelector('meta[name="base-path"]')?.content||''):''}/api/assets/${Number(u.avatar_id)}" alt="">`:h(initials(u?.username))}</span>`;
+export const avatarInk=color=>(parseInt(color.slice(1,3),16)*299+parseInt(color.slice(3,5),16)*587+parseInt(color.slice(5,7),16)*114)/1000>150?'#17242b':'#ffffff';
+export const avatarStyle=color=>/^#[a-f0-9]{6}$/i.test(color||'')?`--avatar:${color};--avatar-ink:${avatarInk(color)}`:'';
+export const avatar = (u,size = '') => `<span class="avatar ${h(size)}" style="${avatarStyle(u?.avatar_color)}" aria-hidden="true">${Number.isSafeInteger(Number(u?.avatar_id))&&Number(u?.avatar_id)>0?`<img src="${h(typeof document!=='undefined'?(document.querySelector('meta[name="base-path"]')?.content||''):'')}/api/assets/${Number(u.avatar_id)}" alt="">`:h(initials(u?.username))}</span>`;
+/** Fixed block names and application-rendered fragments keep the layout free of custom HTML. */
+export function homeLayout(theme,fragments){
+  const blocks=(theme.home_blocks||[]).filter(b=>b.visible&&Object.hasOwn(fragments,b.id)&&(b.id!=='welcome'||theme.hero));
+  const render=region=>blocks.filter(b=>b.region===region).map(b=>`<div class="home-block" data-home-block="${h(b.id)}">${fragments[b.id]}</div>`).join('');
+  const main=render('main'),side=render('side');
+  return `<div class="home-layout ${main&&side?'columns':'home-single'}">${main?`<div class="home-column" data-home-region="main">${main}</div>`:''}${side?`<aside class="home-column home-side" data-home-region="side">${side}</aside>`:''}</div>`;
+}
 export function relative(date) {
   const elapsed=Math.max(0,Date.now()-new Date(date).getTime());
   if(elapsed<60000)return tr('Just now');

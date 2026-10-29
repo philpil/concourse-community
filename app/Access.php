@@ -77,7 +77,7 @@ final class Access
     }
     public function content(int $id): array
     {
-        $item = $this->db->one('SELECT c.*,u.username,u.color,a.name AS filename,a.size AS filesize FROM {content} c JOIN {users} u ON u.id=c.author_id LEFT JOIN {assets} a ON a.id=c.asset_id WHERE c.id=?', [$id]);
+        $item = $this->db->one('SELECT c.*,u.username,u.color,u.avatar_id,a.name AS filename,a.size AS filesize FROM {content} c JOIN {users} u ON u.id=c.author_id LEFT JOIN {assets} a ON a.id=c.asset_id WHERE c.id=?', [$id]);
         HttpError::check($item !== null, 404, 'Content not found.');
         $metadata = Input::json($item['metadata']);
         if (!empty($metadata['allowed_groups']) && !$this->staff() && (int)$item['author_id'] !== (int)($this->user['id'] ?? 0)) {

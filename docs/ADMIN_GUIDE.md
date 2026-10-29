@@ -100,8 +100,10 @@ Configure SMTP and a scheduled `php bin/cron.php` job as described in [operation
 
 ## Languages and theme editor
 
-Open **Themes** for Colours, Typography, Layout and Branding, or **Languages** to add/import packs, choose defaults and edit phrases. These pages require settings permission. See [Languages and theme settings](LANGUAGES_AND_THEMES.md) for preview/reset behaviour, RTL, starter-pack coverage and examples. No schema migration is required for this update.
+Open **Themes** for Colours (including default avatar colours), Typography, Layout, Branding and Backgrounds, or **Languages** to add/import packs, choose defaults and edit phrases. These pages require settings permission. See [Languages and theme settings](LANGUAGES_AND_THEMES.md) for preview/reset behaviour, RTL, starter-pack coverage and examples. No schema migration is required for this update.
 
 ## Security update behaviour
 
 Password/MFA changes revoke other sessions and API tokens. A six-digit authenticator code is single-use within its clock window; wait for a new code before another security action, or use an unused recovery code. Sessions expire after thirty idle minutes or twelve hours total. Review [the security report](SECURITY_REVIEW.md) for deployment/runtime requirements.
+
+The **Layout → Homepage blocks** panel can reorder, move between columns, and hide the five main homepage sections. **Backgrounds** accepts page/header images up to 4 MB. Members set a personal background for initials and transparent pictures in **Account settings → Profile picture background**, or inherit the theme’s light/dark avatar colours. See the language/theme guide for details.

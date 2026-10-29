@@ -33,3 +33,11 @@ For a title use `{"kind":"rank","name":"Regular contributor","metric":"posts","p
 ## Logo-only header
 
 Use the existing authenticated asset upload to obtain an owned logo image ID, then `PATCH /api/admin/appearance` with `{"logo_id":123,"brand_mode":"logo-only"}`. `logo-title` is the default combined mode. Existing logo ownership, MIME and size validation applies. With no logo, the written title remains visible.
+
+## Avatar colours, backgrounds and homepage layout
+
+`PATCH /api/me` accepts `avatar_color` as a six-digit hex colour or `null` to inherit the community palette. This preference belongs to the authenticated member and is returned on public author/member objects. Profile PATCH preserves omitted bio/location/signature fields. Existing `avatar_id` ownership/image validation remains in force.
+
+`PATCH /api/admin/appearance` accepts `light.avatar` / `dark.avatar` as six-digit default avatar colours, and `page_background_id` / `header_background_id` as owned image asset IDs or `null`. Backgrounds allow PNG/JPEG/GIF/WebP up to 4 MB; logo limits remain 2 MB. A different settings administrator can retain the current image for a slot. Public asset access lasts while the image has a public reference.
+
+`home_blocks` is an ordered list of exactly five objects with `id`, `region` and boolean `visible`. IDs are `welcome`, `forums`, `community`, `latest`, `events`, each once. Regions are `main` or `side`; order is preserved within each region. The older `hero` switch still applies; the layout editor saves it to match the welcome block’s visibility. All appearance writes require `admin:settings` and ordinary write/CSRF protection. No schema migration is required.

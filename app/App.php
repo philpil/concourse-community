@@ -15,6 +15,7 @@ final class App
     public bool $bearer = false;
     public array $scopes = [];
     public readonly array $config;
+    private array $avatarColors = [];
     public function __construct(?array $config = null, bool $session = true)
     {
         $path = getenv('CONCOURSE_CONFIG') ?: ROOT . '/config/local.php';
@@ -78,7 +79,7 @@ final class App
     {
         session_regenerate_id(true); $_SESSION = ['user_id' => (int)$user['id'], 'auth_epoch' => (int)$user['auth_epoch'], 'csrf' => Input::token(), 'authenticated_at'=>time(), 'last_seen_at'=>time()];
         $this->user = $user; $this->access = new Access($this->db, $user);
-        return ['user' => self::publicUser($user), 'csrf' => $_SESSION['csrf']];
+        return ['user' => $this->publicMember($user), 'csrf' => $_SESSION['csrf']];
     }
     public function revokeCredentials(int $id): void
     {
@@ -107,6 +108,19 @@ final class App
     public static function publicUser(array $user): array
     {
         return array_intersect_key($user, array_flip(['id','username','role','bio','location','signature','color','avatar_id','cover_id','created_at']));
+    }
+    public function publicMember(array $user): array { return $this->avatarData(self::publicUser($user)); }
+    /** Public avatar preference, cached per member for this request. Null inherits the theme. */
+    public function avatarData(array $row,string $idKey='id'): array
+    {
+        $id=(int)($row[$idKey]??0);
+        if(!array_key_exists($id,$this->avatarColors))$this->avatarColors[$id]=Input::json($this->setting('user_avatar_'.$id,'{}'))['color']??null;
+        return [...$row,'avatar_color'=>$this->avatarColors[$id]];
+    }
+    public function setAvatarColor(?string $color): void
+    {
+        if($color!==null)$color=Input::color($color);
+        $id=(int)$this->requireUser()['id'];$this->set('user_avatar_'.$id,['color'=>$color]);$this->avatarColors[$id]=$color;
     }
     public function audit(string $action, string $entity, ?int $id = null, string $detail = ''): void
     {

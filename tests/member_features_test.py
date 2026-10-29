@@ -237,5 +237,91 @@ class MemberFeaturesTests(unittest.TestCase):
             self.assertEqual(self.guest.request(f'/api/assets/{private}')[0],404)
 
 
+    def test_13_profile_picture_and_background_follow_member_across_lists(self):
+        member,uid,_=self.account();image=self.image(member);topic=self.topic(member)
+        self.assertEqual(member.request('/api/me','PATCH',{'bio':'Preserve this biography.','avatar_id':image})[0],200)
+        self.assertEqual(member.request('/api/me','PATCH',{'avatar_color':'#f7df91'})[0],200)
+        self.assertEqual(member.get('/api/me')['bio'],'Preserve this biography.')
+        def check(row):
+            self.assertEqual(row['avatar_id'],image);self.assertEqual(row['avatar_color'],'#f7df91')
+        check(member.get('/api/session')['user']);check(self.guest.get(f'/api/members/{uid}'))
+        check(next(u for u in self.guest.get('/api/members')['items']if u['id']==uid))
+        check(next(t for t in self.guest.get('/api/topics')['items']if t['id']==topic))
+        check(self.guest.get(f'/api/topics/{topic}')['posts'][0])
+        latest=next(f for c in self.guest.get('/api/forums')['categories']for f in c['forums']if f['id']==2)['latest'];check(latest)
+        check(next(u for u in self.guest.get('/api/leaderboard')['items']if u['id']==uid))
+        self.assertEqual(self.guest.request(f'/api/assets/{image}')[0],200)
+        for invalid in ['red','url(https://attacker.invalid)','<script>',{},True]:
+            self.assertEqual(member.request('/api/me','PATCH',{'avatar_color':invalid})[0],400)
+        self.assertEqual(member.request('/api/me','PATCH',{'avatar_color':'#112233'},{'Origin':'https://attacker.invalid'})[0],403)
+        self.assertEqual(member.request('/api/me','PATCH',{'avatar_color':None})[0],200)
+        self.assertIsNone(member.get('/api/me')['avatar_color'])
+        before=self.owner.get('/api/admin/appearance')['theme']
+        try:
+            result=self.owner.request('/api/admin/appearance','PATCH',{'light':{'avatar':'#234567'},'dark':{'avatar':'#eeeeee'}})
+            self.assertEqual(result[0],200,result[1]);style=self.guest.get('/api/appearance/style')
+            self.assertIn('--avatar-default:#234567;',style);self.assertIn('--avatar-default:#eeeeee;',style)
+            self.assertIsNone(self.guest.get(f'/api/topics/{topic}')['posts'][0]['avatar_color'])
+        finally:self.owner.request('/api/admin/appearance','PATCH',before)
+
+    def test_14_page_and_header_images_are_public_only_when_configured(self):
+        before=self.owner.get('/api/admin/appearance')['theme'];page=self.image();header=self.image()
+        other,_,_=self.account();private=self.image(other);settings,_,_=self.account('admin',['settings'])
+        try:
+            self.assertEqual(self.guest.request(f'/api/assets/{page}')[0],404)
+            result=self.owner.request('/api/admin/appearance','PATCH',{'page_background_id':page,'header_background_id':header})
+            self.assertEqual(result[0],200,result[1]);style=self.guest.get('/api/appearance/style')
+            self.assertIn(f'body{{background-image:url("/api/assets/{page}")',style)
+            self.assertIn(f'.topbar{{background-image:url("/api/assets/{header}")',style)
+            self.assertEqual(self.guest.request(f'/api/assets/{page}')[0],200)
+            self.assertEqual(self.guest.request(f'/api/assets/{header}')[0],200)
+            # A different settings administrator may retain the current artwork.
+            self.assertEqual(settings.request('/api/admin/appearance','PATCH',{'page_background_id':page})[0],200)
+            self.assertEqual(self.owner.request('/api/admin/appearance','PATCH',{'header_background_id':private})[0],400)
+            oversized=self.image(content=base64.b64encode(base64.b64decode(BADGE_IMAGES['png'])+b'\0'*(4*1024*1024)).decode())
+            text=self.owner.post('/api/assets',{'name':'not-a-background.txt','base64':base64.b64encode(b'Private text document.').decode()})[1]['id']
+            for invalid in [oversized,text,'https://attacker.invalid/background.jpg',-1]:
+                self.assertEqual(self.owner.request('/api/admin/appearance','PATCH',{'page_background_id':invalid})[0],400)
+            for client,expected in [(self.guest,401),(other,403)]:
+                self.assertEqual(client.request('/api/admin/appearance','PATCH',{'page_background_id':page})[0],expected)
+            self.assertEqual(self.owner.request('/api/admin/appearance','PATCH',{'page_background_id':None},{'X-CSRF-Token':'wrong'})[0],403)
+            self.assertEqual(self.owner.request('/api/admin/appearance','PATCH',{'page_background_id':None})[0],200)
+            self.assertEqual(self.guest.request(f'/api/assets/{page}')[0],404)
+            self.assertEqual(self.guest.request(f'/api/assets/{header}')[0],200)
+            self.assertEqual(self.owner.get('/api/admin/appearance')['theme']['logo_id'],before['logo_id'])
+        finally:self.owner.request('/api/admin/appearance','PATCH',before)
+        self.assertEqual(self.guest.request(f'/api/assets/{header}')[0],404)
+        self.assertEqual(self.guest.request(f'/api/assets/{private}')[0],404)
+
+    def test_15_homepage_layout_reorders_columns_and_validates_blocks(self):
+        before=self.owner.get('/api/admin/appearance')['theme'];blocks=[dict(b)for b in reversed(before['home_blocks'])]
+        blocks[0]['region']='main';blocks[1]['visible']=False
+        try:
+            self.assertEqual(self.owner.request('/api/admin/appearance','PATCH',{'home_blocks':blocks})[0],200)
+            self.assertEqual(self.guest.get('/api/session')['settings']['theme']['home_blocks'],blocks)
+            invalids=[None,[],{},blocks[:-1],[blocks[0]]*5,[{**b,'id':'script'}for b in blocks],[{**b,'region':'https://attacker.invalid'}for b in blocks],[{**b,'visible':'true'}for b in blocks],[{**b,'html':'<script>'}for b in blocks]]
+            for invalid in invalids:
+                result=self.owner.request('/api/admin/appearance','PATCH',{'home_blocks':invalid})
+                self.assertEqual(result[0],400,result[1])
+            self.assertEqual(self.owner.get('/api/admin/appearance')['theme']['home_blocks'],blocks)
+            self.assertEqual(self.alice.request('/api/admin/appearance','PATCH',{'home_blocks':blocks})[0],403)
+        finally:self.owner.request('/api/admin/appearance','PATCH',before)
+
+
+    def test_16_profile_picture_in_messages_clubs_and_publishing(self):
+        member,uid,_=self.account();image=self.image(member)
+        self.assertEqual(member.request('/api/me','PATCH',{'avatar_id':image,'avatar_color':'#112233'})[0],200)
+        def check(row):
+            self.assertEqual(row['avatar_id'],image);self.assertEqual(row['avatar_color'],'#112233')
+        thread=member.post('/api/messages',{'recipients':[self.alice_id],'title':'Avatar consistency','body':'An avatar in a private conversation.'})[1]['id']
+        data=member.get(f'/api/messages/{thread}');check(data['items'][0]);check(next(u for u in data['members']if u['id']==uid))
+        club=member.post('/api/clubs',{'name':'Avatar consistency','description':'A public club for the avatar test.','visibility':'open'})[1]['id']
+        member.post(f'/api/clubs/{club}/posts',{'body':'A public club contribution.'})
+        data=self.guest.get(f'/api/clubs/{club}');check(data['posts'][0]);check(next(u for u in data['members']if u['id']==uid))
+        blog=member.post('/api/content',{'kind':'blog','title':'Avatar consistency','body':'A public blog contribution.'})[1]['id']
+        member.post(f'/api/content/{blog}/comments',{'body':'A public comment with an avatar.'})
+        data=self.guest.get(f'/api/content/{blog}');check(data);check(data['comments'][0]);check(next(c for c in self.guest.get('/api/content?kind=blog')['items']if c['id']==blog))
+
+
 if __name__=='__main__':
     unittest.main(verbosity=2)

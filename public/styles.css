@@ -172,8 +172,8 @@ svg {
   border-radius:50%;
   align-items:center;
   justify-content:center;
-  background:var(--avatar,#147f8c);
-  color:white;
+  background:var(--avatar,var(--avatar-default,var(--accent)));
+  color:var(--avatar-ink,#ffffff);
   font-size:12px;
   font-weight:700;
 }
@@ -236,8 +236,8 @@ svg {
 }
 .layout {
   display:grid;
-  grid-template-columns:215px minmax(0,1fr);
-  max-width:1680px;
+  grid-template-columns:var(--sidebar-width,215px) minmax(0,1fr);
+  max-width:var(--content-width,1680px);
   margin:auto;
 }
 .sidebar {

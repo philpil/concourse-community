@@ -11,7 +11,7 @@ const i18nUrl=dataUrl(await source('i18n.js'));
 const uiUrl=dataUrl((await source('ui.js')).replace("'./i18n.js'",JSON.stringify(i18nUrl)));
 const linked=async name=>dataUrl((await source(name)).replaceAll("'./i18n.js'",JSON.stringify(i18nUrl)).replaceAll("'./ui.js'",JSON.stringify(uiUrl)));
 const {configure,page,rewardInput}=await import(await linked('member-tools.js'));
-const {badgeIcon}=await import(uiUrl);
+const {badgeIcon,avatar,avatarStyle,homeLayout}=await import(uiUrl);
 const {css}=await import(await linked('customization.js'));
 const attack='<img src=x onerror="alert(1)">';
 let protectedAccount=false;
@@ -59,6 +59,13 @@ memberEvents.change({target:changeInput});
 assert.equal(preview.image.src,'data:image/png;base64,AID/');assert.equal(builtin.hidden,true);assert.equal(custom.hidden,false);assert.equal(previewForm.elements.badge_image.disabled,false);
 previewForm.elements.icon_source.value='builtin';changeInput.name='icon_source';memberEvents.change({target:changeInput});
 assert.equal(custom.hidden,true);assert.equal(previewForm.elements.badge_image.disabled,true);assert(preview.innerHTML.startsWith('<svg'));
+document.querySelector=()=>null;
+assert(avatar({username:'DemoOwner',avatar_id:42,avatar_color:null}).includes('/api/assets/42'));
+assert(!avatar({username:'DemoOwner',avatar_id:42}).includes('>D<'));
+assert(!avatar({username:'DemoOwner',color:'#147f8c'}).includes('--avatar:'));
+assert(avatar({username:'DemoOwner',avatar_color:'#f7df91'}).includes('--avatar:#f7df91'));
+assert(avatarStyle('#ffffff').includes('--avatar-ink:#17242b'));
+assert.equal(avatarStyle('url(https://attacker.invalid)'), '');
 // Legacy enhancements must not duplicate the member editor's fields:
 // duplicate approval inputs become a RadioNodeList and lose .checked.
 const editorUrl=await linked('editor.js');
@@ -78,4 +85,33 @@ assert.equal(result.status,0,result.stderr);const theme=JSON.parse(result.stdout
 theme.brand_mode='logo-only';theme.logo_id=42;
 assert(css(theme).includes('.brand>span{display:none}'));
 theme.logo_id=null;assert(!css(theme).includes('.brand>span{display:none}'));
+theme.page_background_id=7;theme.header_background_id=8;theme.light.avatar='#ffffff';
+assert(css(theme,'/community').includes('body{background-image:url("/community/api/assets/7")'));
+const phpCss=spawnSync(php,[...args,'-r','require "app/bootstrap.php"; echo Concourse\\Support\\Appearance::css(json_decode(stream_get_contents(STDIN),true),"/community");'],{input:JSON.stringify(theme),encoding:'utf8'});
+assert.equal(phpCss.status,0,phpCss.stderr);assert.equal(css(theme,'/community'),phpCss.stdout,'saved and preview styles must agree');
+const fragments={welcome:'Welcome fragment',forums:'Forums fragment',community:'Community fragment',latest:'Latest fragment',events:'Events fragment'};
+let layout=homeLayout(theme,fragments);assert(layout.indexOf('Welcome fragment')<layout.indexOf('Forums fragment'));
+const reordered=structuredClone(theme);reordered.home_blocks.reverse();reordered.home_blocks.find(b=>b.id==='events').region='main';reordered.home_blocks.find(b=>b.id==='latest').visible=false;
+layout=homeLayout(reordered,fragments);assert(layout.indexOf('Events fragment')<layout.indexOf('Forums fragment'));assert(!layout.includes('Latest fragment'));assert(layout.includes('data-home-region="side"'));
+reordered.home_blocks.forEach(b=>b.region='main');assert(!homeLayout(reordered,fragments).includes('class="home-layout columns"'));
+// Theme forms expose the new controls and submit only the current page's settings.
+const customization=await import(await linked('customization.js'));
+globalThis.window={addEventListener(){}};
+const themeCalls=[];
+customization.configure({base:()=>'/community',api:async(path,method,body)=>{if(!method)return {theme:structuredClone(theme),defaults:structuredClone(theme)};themeCalls.push([path,method,body]);return {id:88};},toast(){},render(){}});
+const layoutEditor=await customization.page('/admin/appearance/layout');
+assert(layoutEditor.includes('data-home-block-row="forums"'));assert(layoutEditor.includes('data-move-block="up"'));assert(layoutEditor.includes('home_region_welcome'));assert(layoutEditor.includes('home_visible_events'));
+const backgroundEditor=await customization.page('/admin/appearance/backgrounds');assert(backgroundEditor.includes('name="upload_page_background_id"'));assert(backgroundEditor.includes('name="remove_header_background_id"'));
+const mockRow=(id,region,visible)=>({dataset:{homeBlockRow:id},querySelector:selector=>selector==='select'?{value:region}:{checked:visible}});
+assert.deepEqual(customization.readHomeBlocks({querySelectorAll:()=>[mockRow('events','main',true),mockRow('welcome','side',false)]}),[{id:'events',region:'main',visible:true},{id:'welcome',region:'side',visible:false}]);
+const originalFormData=globalThis.FormData;globalThis.FormData=class {constructor(form){this.entries=form.values;}*[Symbol.iterator](){yield* this.entries;}};
+const formError={},submitButton={};
+const backgroundForm={dataset:{customForm:'theme',tab:'backgrounds'},values:[['page_background_id',''],['header_background_id','8']],elements:{upload_page_background_id:{files:[image],value:'art.png'},page_background_id:{value:''},header_background_id:{value:'8'}},querySelector:selector=>selector==='[data-error]'?formError:submitButton};
+await memberEvents.submit({target:{closest:()=>backgroundForm},preventDefault(){}});
+assert.equal(formError.textContent,'');assert.deepEqual(themeCalls[0],['/api/assets','POST',{name:'art.png',base64:'AID/'}]);
+assert.deepEqual(themeCalls[1],['/api/admin/appearance','PATCH',{page_background_id:88,header_background_id:8}]);
+globalThis.FormData=originalFormData;
+// One active theme sheet lets removed images and newly shown blocks take effect immediately.
+const savedStyle={},initialSheet={};document.querySelector=selector=>selector==='#theme-settings'?savedStyle:selector==='#community-theme'?initialSheet:null;document.documentElement={dataset:{}};globalThis.localStorage={getItem:()=>null};
+customization.apply({...theme,default_mode:'light'});assert.equal(initialSheet.disabled,true);assert.equal(savedStyle.disabled,false);assert(savedStyle.textContent.includes('/community/api/assets/7'));
 console.log('Admin UI: protected-account controls, sanction/reward form fields, HTML injection escaping, member editor field ownership and logo fallback passed.');

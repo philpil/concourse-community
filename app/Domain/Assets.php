@@ -51,7 +51,7 @@ final class Assets
     public function visible(int $id):array
     {
         $a=$this->app;$db=$a->db;$asset=$db->one('SELECT * FROM {assets} WHERE id=?',[$id]);E::check($asset!==null,404,'File not found.');
-        $allowed=(int)($a->user['id']??0)===(int)$asset['owner_id']||(int)(new \Concourse\Support\Appearance($a))->get()['logo_id']===$id;
+        $allowed=(int)($a->user['id']??0)===(int)$asset['owner_id']||(new \Concourse\Support\Appearance($a))->usesImage($id);
         if(!$allowed&&(new \Concourse\Support\Recognition($a))->usesImage($id))$allowed=true;
         if(!$allowed&&$db->one('SELECT id FROM {users} WHERE banned=0 AND (avatar_id=? OR cover_id=?)',[$id,$id]))$allowed=true;
         if(!$allowed)foreach($db->all('SELECT post_id FROM {post_assets} WHERE asset_id=?',[$id])as$row)try{$a->access->post((int)$row['post_id']);$allowed=true;break;}catch(E $ignored){}

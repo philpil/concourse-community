@@ -6,10 +6,11 @@ These controls are available under **Admin control panel → Themes** and **Lang
 
 | Page | Controls |
 | --- | --- |
-| Colours | Separate light/dark palettes for accent, navigation, text, backgrounds, borders, welcome panel and warnings |
+| Colours | Separate light/dark palettes for accent, navigation, text, backgrounds, borders, welcome panel, warnings and the default avatar background |
 | Typography | System sans serif, serif, monospace or rounded font stacks; interface and post text sizes |
-| Layout | Maximum content width, sidebar width, corner radius, comfortable/compact spacing, sidebar/welcome/avatar visibility |
+| Layout | Maximum content width, sidebar width, corner radius, comfortable/compact spacing, sidebar/avatar visibility and a homepage block editor |
 | Branding | Default light/dark/device mode, uploaded image logo, link to community name/tagline settings |
+| Backgrounds | Uploaded page and header background images, previews and remove controls |
 
 Open a page and change its controls to preview the result in your browser. **Save theme** persists that page's options for everyone. **Discard preview** reloads saved options. **Reset this page to defaults** previews defaults for that page; save to apply them. Other theme pages are preserved. Moving to another route discards an unsaved preview.
 
@@ -18,6 +19,24 @@ The preview sample can switch light/dark without changing the saved default. A m
 To change the logo, upload a PNG/JPEG/GIF/WebP image up to 2 MB on Branding and save. Saving a logo makes that image publicly readable so guests can see it. Clearing the logo ID and saving restores the Concourse icon. SVG and executable content are not accepted. This is a validated settings editor, not an unrestricted CSS/template uploader or Invision theme-file importer.
 
 To replace the written forum title with your image, choose **Themes → Branding → Header branding → Logo image only**, select your image file and save. **Logo and forum title** restores the combined header. The forum name remains the accessible name of the home link and browser title. If no logo is selected, the written title remains visible. Logo-only sizing adapts to narrower screens. The uploaded logo must belong to the administrator, or be the already selected logo being retained; another member's private image cannot be selected by guessing its ID.
+
+## Profile picture backgrounds
+
+Members can upload a profile picture from **Account settings → Upload profile picture**. Pictures are used on forum summaries, discussion lists, posts, member profiles, private messages, clubs and publishing. Transparent images keep their transparency and show the avatar’s base colour behind them.
+
+In **Profile picture background**, keep **Use the community avatar colour** checked to inherit the light/dark palette’s **Default avatar background** from Themes → Colours. Uncheck it and choose **Custom avatar background** to use a personal colour, then save the profile. Initials use the same background when no image is uploaded. The text switches between light/dark ink for readability. Existing members inherit the theme until they explicitly choose an avatar colour; their uploaded pictures are retained.
+
+## Page and header backgrounds
+
+Open **Themes → Backgrounds**. Upload a PNG, JPEG, GIF or WebP up to 4 MB for the page, header, or both. The header image sits behind the logo/search area; the navigation bar keeps its palette colour. Images are centred and cover their area. Preview both colour modes and keep text readable. Save to publish the images. **Remove saved image** restores the palette background. Other theme pages, including the logo, are preserved.
+
+Only the editor’s own uploaded image or the already configured image for that slot can be selected. Configured artwork is public to guests. Removing its final public reference makes an otherwise private upload private again; it does not delete the upload. No external image URLs, SVG uploads or custom CSS are accepted.
+
+## Homepage block layout
+
+Open **Themes → Layout → Homepage blocks**. Use the up/down buttons to change order, choose **Main area** or **Side column**, and toggle **Visible** for each of these blocks: welcome panel, forum categories, community summary, fresh conversations and upcoming events. A small layout preview shows the visible blocks in each column. Save the theme, then return to the homepage. On narrow screens the main area appears first and the side column follows it. With one visible column, it uses the available width.
+
+**Reset this page to defaults** restores the default block order/columns, all five blocks, sidebar and avatars when saved. Hiding a block affects its homepage presentation; permissions and the underlying forums/content remain available through normal navigation. This editor manages a fixed block catalogue and does not accept arbitrary HTML or alter other application pages.
 
 ## Language selection
 
