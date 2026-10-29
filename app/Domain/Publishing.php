@@ -32,6 +32,11 @@ final class Publishing
         $a->route('GET','/api/certificates/([a-f0-9]{64})',function(array $b,array $p)use($db):array {$c=$db->one('SELECT c.code,c.created_at,u.username,d.title FROM {certificates} c JOIN {users} u ON u.id=c.user_id JOIN {content} d ON d.id=c.content_id WHERE code=?',[$p[0]]);E::check($c!==null,404,'Certificate not found.');return $c;});
         $this->databaseRoutes();
     }
+    public function pageData(array $body,?array $existing=null):array
+    {
+        $base=$existing?['title'=>$existing['title'],'body'=>$existing['body'],'metadata'=>$existing['metadata'],'club_id'=>$existing['club_id'],'publish_at'=>$existing['publish_at']]:[];
+        return $this->data('page',[...$base,...$body],$existing);
+    }
     private function data(string $kind,array $b,?array $existing=null):array
     {
         $a=$this->app;$db=$a->db;$this->retainedAssets=$existing?array_map('intval',array_filter([$existing['asset_id'],...($existing['metadata']['images']??[])])):[];$raw=$b['metadata']??[];E::check(is_array($raw),400,'Metadata must be an object.');$meta=[];

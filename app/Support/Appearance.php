@@ -12,13 +12,15 @@ final class Appearance
         return ['light'=>['accent'=>'#137f8d','nav'=>'#183d43','text'=>'#283d47','muted'=>'#667780','canvas'=>'#f5f7f8','surface'=>'#ffffff','subtle'=>'#fafbfc','line'=>'#e7ecee','soft'=>'#f0f4f5','tint'=>'#eaf4f1','hero'=>'#edf5f1','hero_line'=>'#dcebe4','danger'=>'#b74646','avatar'=>'#147f8c'],
             'dark'=>['accent'=>'#52b8c2','nav'=>'#102c32','text'=>'#dbe6ea','muted'=>'#a0b2ba','canvas'=>'#142126','surface'=>'#1c2c32','subtle'=>'#1a282e','line'=>'#2b3d45','soft'=>'#24373e','tint'=>'#1e3c39','hero'=>'#203b36','hero_line'=>'#2c4a41','danger'=>'#eb9999','avatar'=>'#147f8c'],
             'font'=>'system','font_size'=>14,'post_size'=>14,'content_width'=>1680,'sidebar_width'=>215,'radius'=>8,'density'=>'comfortable','sidebar'=>true,'hero'=>true,'avatars'=>true,'default_mode'=>'auto','logo_id'=>null,'brand_mode'=>'logo-title','page_background_id'=>null,'header_background_id'=>null,
-            'home_blocks'=>[['id'=>'welcome','region'=>'main','visible'=>true],['id'=>'forums','region'=>'main','visible'=>true],['id'=>'community','region'=>'side','visible'=>true],['id'=>'latest','region'=>'side','visible'=>true],['id'=>'events','region'=>'side','visible'=>true]]];
+            'home_blocks'=>[['id'=>'welcome','region'=>'main','visible'=>true],['id'=>'forums','region'=>'main','visible'=>true],['id'=>'community','region'=>'side','visible'=>true],['id'=>'latest','region'=>'side','visible'=>true],['id'=>'events','region'=>'side','visible'=>true],...\Concourse\Plugins\Manager::blockDefaults()]];
     }
     public function get(): array
     {
         $saved=Input::json($this->app->setting('theme_config','{}'));$defaults=self::defaults();
         if(!$saved)$defaults['light']['accent']=$this->app->setting('accent',$defaults['light']['accent']);
-        return array_replace_recursive($defaults,$saved);
+        $blocks=$saved['home_blocks']??$defaults['home_blocks'];unset($saved['home_blocks']);$theme=array_replace_recursive($defaults,$saved);$known=array_column($defaults['home_blocks'],null,'id');$theme['home_blocks']=[];
+        foreach($blocks as$block)if(isset($known[$block['id']??''])){$theme['home_blocks'][]=$block;unset($known[$block['id']]);}
+        array_push($theme['home_blocks'],...array_values($known));return $theme;
     }
     public function validate(array $input): array
     {

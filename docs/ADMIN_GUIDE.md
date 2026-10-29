@@ -92,7 +92,7 @@ Reaction names are configurable through the settings API. The default interface 
 - **Downloads:** a new uploaded binary or changed version label creates a retained release; previous files remain available under release history.
 - **Gallery:** group entries into albums; an entry can contain multiple images. Album/club IDs appear in the content editor. Batch/image/video moderation is not a full media-management pipeline.
 - **Clubs:** choose public/open/closed/private/read-only, approve requests, invite members or transfer ownership before an owner leaves.
-- **Events:** edit schedules, recurrence rules, RSVPs and attendee lists. Recurrence is exported as an iCalendar rule; the interface lists the stored series entry rather than every expanded occurrence.
+- **Events:** edit schedules, recurrence rules, RSVPs and attendee lists. Recurrence is exported as an iCalendar rule; the Events page now expands the visible occurrences in Month, Week, Day and List views. Edits and RSVPs still apply to the whole series.
 
 ## Email, backups and upgrades
 
@@ -107,3 +107,9 @@ Open **Themes** for Colours (including default avatar colours), Typography, Layo
 Password/MFA changes revoke other sessions and API tokens. A six-digit authenticator code is single-use within its clock window; wait for a new code before another security action, or use an unused recovery code. Sessions expire after thirty idle minutes or twelve hours total. Review [the security report](SECURITY_REVIEW.md) for deployment/runtime requirements.
 
 The **Layout → Homepage blocks** panel can reorder, move between columns, and hide the five main homepage sections. **Backgrounds** accepts page/header images up to 4 MB. Members set a personal background for initials and transparent pictures in **Account settings → Profile picture background**, or inherit the theme’s light/dark avatar colours. See the language/theme guide for details.
+
+## Custom pages, menus and plugins
+
+Use **Admin → Custom pages** (content permission) for drafts, page blocks, scheduling and publication. **Admin → Menus** (settings permission) edits header/sidebar links, order, icons and visibility. **Admin → Plugins** (system permission) enables and configures installed extensions. Enable the shipped **Shout Box**, then make its block visible and choose a position under **Themes → Layout → Homepage blocks**.
+
+See [Calendar, custom pages and menus](PAGES_MENUS_AND_CALENDAR.md) and [Plugin development, hooks and variables](PLUGINS.md).

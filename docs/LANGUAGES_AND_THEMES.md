@@ -36,7 +36,7 @@ Only the editor’s own uploaded image or the already configured image for that 
 
 Open **Themes → Layout → Homepage blocks**. Use the up/down buttons to change order, choose **Main area** or **Side column**, and toggle **Visible** for each of these blocks: welcome panel, forum categories, community summary, fresh conversations and upcoming events. A small layout preview shows the visible blocks in each column. Save the theme, then return to the homepage. On narrow screens the main area appears first and the side column follows it. With one visible column, it uses the available width.
 
-**Reset this page to defaults** restores the default block order/columns, all five blocks, sidebar and avatars when saved. Hiding a block affects its homepage presentation; permissions and the underlying forums/content remain available through normal navigation. This editor manages a fixed block catalogue and does not accept arbitrary HTML or alter other application pages.
+**Reset this page to defaults** restores the default block order/columns, the core blocks, hidden plugin blocks, sidebar and avatars when saved. Hiding a block affects its homepage presentation; permissions and the underlying forums/content remain available through normal navigation. This editor manages the core block catalogue plus blocks declared by installed plugins and does not accept arbitrary HTML or alter other application pages.
 
 ## Language selection
 
@@ -84,3 +84,5 @@ Language codes are normalised to lowercase internally, but their language/region
 Theme settings and custom translations use the existing settings table. Large packs are split into bounded database records so MySQL/MariaDB TEXT limits do not truncate them. No schema change is needed when upgrading from the preceding PHP release. Back up the database, uploaded files and configuration as usual; custom themes/packs are included in the database export, and a logo is in `storage/uploads/`.
 
 Keep the shipped `languages/` directory with the application code. It contains source JSON, not credentials. Existing accent colours are used until a full theme is saved. Deploy code and browser assets together and refresh the browser after an update. Payments and external-login integrations are intentionally outside the project's current scope.
+
+Installed plugins can add homepage blocks. Plugin blocks start hidden, and only enabled plugins render their widgets. For Shout Box, enable it under **Admin → Plugins**, then use the Layout editor’s **Shout Box** row. Plugin settings and development are documented in [PLUGINS.md](PLUGINS.md).

@@ -22,7 +22,7 @@ class ContainerTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):subprocess.run(['docker','stop',cls.name],stdout=subprocess.DEVNULL,check=True)
     def test_container_private_paths_and_headers(self):
-        for path in ['/config/local.php','/.env','/.git/config','/app/bootstrap.php','/storage/community.sqlite','/tests/php/db.php','/%2e%2e/config/local.php']:
+        for path in ['/config/local.php','/.env','/.git/config','/app/bootstrap.php','/storage/community.sqlite','/tests/php/db.php','/plugins/shoutbox/plugin.php','/plugins/shoutbox/manifest.json','/%2e%2e/config/local.php']:
             status,body,_=self.client.request(path);self.assertIn(status,[400,403,404],(path,status));self.assertNotIn('app_key',str(body))
         status,body,headers=self.client.request('/api/session');self.assertEqual(status,200);self.assertIsNone(headers.get('X-Powered-By'));self.assertNotIn('PHP',headers.get('Server',''));self.assertIn('no-store',headers.get('Cache-Control',''))
     def test_upload_remains_data_outside_document_root(self):

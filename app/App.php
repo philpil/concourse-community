@@ -15,6 +15,7 @@ final class App
     public bool $bearer = false;
     public array $scopes = [];
     public readonly array $config;
+    public ?\Concourse\Plugins\Manager $plugins = null;
     private array $avatarColors = [];
     public function __construct(?array $config = null, bool $session = true)
     {

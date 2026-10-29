@@ -85,3 +85,7 @@ The original 0.1 Node/SQLite implementation remains in Git history and the earli
 Copyright © 2026 Philip Hendry. All rights reserved; no open-source redistribution licence has been selected. Not affiliated with Invision Power Services.
 
 Security maintenance: load the supplied startup INI on a public host and restart all web workers after runtime upgrades. The application version guard is not a mitigation for engine bugs that execute before application code. Existing PHP sessions are intentionally invalidated by this hardening update; sign in again. No database schema migration is required.
+
+### Calendar, pages and plugins
+
+Events now have Month/Week/Day/List views with bounded recurring-event expansion. Admins can manage custom pages and editable header/sidebar menus. The version-one plugin framework includes a configurable Shout Box homepage widget. See [Calendar, pages and menus](docs/PAGES_MENUS_AND_CALENDAR.md) and [Creating plugins, hooks and supported variables](docs/PLUGINS.md).

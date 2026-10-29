@@ -17,7 +17,7 @@ final class Customization
         $a->route('GET','/api/languages',fn():array=>$languages->listing());
         $a->route('GET','/api/languages/([a-zA-Z0-9-]+)',function(array $b,array $p)use($languages):array {$code=Languages::code($p[0]);E::check(in_array($code,$languages->settings()['enabled'],true),404,'Language is not enabled.');return $languages->pack($code);});
         $a->route('GET','/api/appearance/style',function()use($a,$appearance):never {header('Content-Type: text/css; charset=utf-8');echo Appearance::css($appearance->get(),$a->basePath());exit;});
-        $a->route('GET','/api/admin/appearance',fn():array=>['theme'=>$appearance->get(),'defaults'=>Appearance::defaults()],'admin:settings');
+        $a->route('GET','/api/admin/appearance',fn():array=>['theme'=>$appearance->get(),'defaults'=>Appearance::defaults(),'block_labels'=>\Concourse\Plugins\Manager::blockLabels()],'admin:settings');
         $a->route('PATCH','/api/admin/appearance',function(array $b)use($a,$db,$appearance):array {$safe=$appearance->validate($b);$theme=array_replace_recursive($appearance->get(),$safe);$db->transaction(function()use($a,$theme):void {$a->set('theme_config',$theme);$a->set('accent',$theme['light']['accent']);$a->audit('theme-settings','appearance');});return ['theme'=>$theme];},'admin:settings');
         $a->route('GET','/api/admin/languages',fn():array=>[...$languages->listing(true),'source'=>$languages->all()['en']],'admin:settings');
         $a->route('GET','/api/admin/languages/([a-zA-Z0-9-]+)',function(array $b,array $p)use($languages):array {$code=Languages::code($p[0]);E::check(isset($languages->all()[$code]),404,'Language pack not found.');return $languages->all()[$code];},'admin:settings');

@@ -1,0 +1,16 @@
+{
+  "id": "shoutbox",
+  "name": "Shout Box",
+  "version": "1.0.0",
+  "api_version": 1,
+  "class": "Concourse\\Extension\\ShoutBox",
+  "description": "A small community chat block with member posting and moderation controls.",
+  "frontend": true,
+  "blocks": [{"key": "main", "label": "Shout Box"}],
+  "settings": [
+    {"key": "title", "label": "Panel title", "type": "text", "default": "Shout Box", "max": 80, "public": true},
+    {"key": "max_length", "label": "Maximum message length", "type": "integer", "default": 300, "min": 20, "max": 1000, "public": true},
+    {"key": "history_limit", "label": "Visible message history", "type": "integer", "default": 30, "min": 10, "max": 100, "public": true},
+    {"key": "guest_read", "label": "Guests can read messages", "type": "boolean", "default": true, "public": true}
+  ]
+}
